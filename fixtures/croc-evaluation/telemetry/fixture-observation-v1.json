@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "subject": {
+    "kind": "fixture",
+    "id": "c1-small-release-branch"
+  },
+  "run": {
+    "id": "c1-small-release-branch.synthetic.v1",
+    "kind": "offline_fixture"
+  },
+  "provenance": {
+    "measurement": "synthetic",
+    "source": "croc-evaluation-c003-fixed-observation-v1",
+    "live_baseline": false
+  },
+  "outcome": {
+    "status": "passed",
+    "deterministic": true
+  },
+  "metrics": {
+    "latency_ms": {
+      "state": "synthetic",
+      "value": 4200
+    },
+    "tokens": {
+      "prompt": {
+        "state": "synthetic",
+        "value": 120
+      },
+      "completion": {
+        "state": "synthetic",
+        "value": 40
+      },
+      "total": {
+        "state": "synthetic",
+        "value": 160
+      },
+      "reasoning": {
+        "state": "not_reported",
+        "value": null
+      },
+      "cached_prompt": {
+        "state": "not_reported",
+        "value": null
+      }
+    },
+    "cost_usd_ticks": {
+      "state": "synthetic",
+      "value": 2500000
+    },
+    "tool_failures": [],
+    "retry": {
+      "attempts": {
+        "state": "synthetic",
+        "value": 1
+      },
+      "retries": {
+        "state": "synthetic",
+        "value": 0
+      }
+    }
+  },
+  "delivery": {
+    "mode": "none",
+    "status": "not_attempted",
+    "commit": null
+  }
+}
