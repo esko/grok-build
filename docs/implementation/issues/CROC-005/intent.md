@@ -27,7 +27,9 @@ upstream editing implementations and add no alternate editor or runtime.
   planner, implementer, reviewer, repair, and UI navigator/verifier roles.
 - Structural tests prove read-only roles cannot acquire edit/write slots through a hashline override,
   mutating tools stay within assigned writer scopes, and each role emits deterministic ordered tool
-  IDs, tool-schema digest, prompt-prefix digest, and configured output budget or `not_configured`.
+  IDs, tool-schema digest, prompt-prefix digest, and output-budget state. Allowed states are
+  `not_configured`, `configured_not_enforced`, and `enforced`; any numeric upstream
+  `max_output_tokens` value must be `configured_not_enforced` because the current runtime ignores it.
 - The evidence records current upstream preset mappings separately and does not imply all seven Croc
   roles are already runtime-enforced.
 

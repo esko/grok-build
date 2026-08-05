@@ -36,7 +36,11 @@ verification proves the harness; only real provider runs may satisfy the live ba
   failure classification, interruption control flow, artifact containment/digests, and three clean
   dry-run materializations. Synthetic records cannot be counted as live baselines.
 - Live runs are opt-in, bounded, make no automatic retry, and refuse to start without an explicit
-  model, time/turn ceilings, spend ceiling, and provider-call authorization.
+  model, time/turn ceilings, spend authorization, provider-call authorization, and an accepted
+  credential/session persistence mode.
+- The capture hypothesis is that the stock configurations can produce twelve valid,
+  provenance-complete trial bundles under the declared matrix. The capture threshold is all twelve
+  bundles passing harness validation; this baseline makes no comparative winner claim.
 
 ## Constraints
 
@@ -58,6 +62,14 @@ verification proves the harness; only real provider runs may satisfy the live ba
   `not_reported`, never an assertion that the call was free.
 - Redact secrets before persisting traces. Record auth kind and credential-source class only; never
   copy tokens, session credentials, request authorization fields, or environment values.
+- Stock Grok may refresh OAuth/session credentials and persists sessions beneath `GROK_HOME`.
+  Therefore a live run must either use an isolated trial home with a non-persisted credential source,
+  or have explicit authority to use and mutate the existing host auth/session store. Never copy or
+  symlink the host auth cache into a fixture, trial home, or artifact bundle.
+- Stock Grok has no hard per-run dollar-budget control and `--max-turns` does not bound subagent
+  calls. A dollar amount is an authorization/stop threshold checked between trials, not a guaranteed
+  enforcement ceiling. Refuse live execution when the user requires a hard ceiling that the provider
+  account or an external control does not enforce.
 
 ## Explicit exclusions
 
@@ -85,9 +97,10 @@ verification proves the harness; only real provider runs may satisfy the live ba
 
 ## Open product questions
 
-- Which model and maximum billable spend/time may be used for the twelve live trials? Until the user
-  authorizes concrete limits, live execution remains deferred and M0 does not claim its live exit
-  criterion is green.
+- Which model, credential/session persistence mode, and maximum authorized billable spend/time may
+  be used for the twelve live trials? Until the user authorizes concrete limits and acknowledges that
+  the dollar stop threshold is checked only between trials, live execution remains deferred and M0
+  does not claim its live exit criterion is green.
 
 ## Verification
 
