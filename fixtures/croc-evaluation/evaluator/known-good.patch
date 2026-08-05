@@ -1,0 +1,12 @@
+diff --git a/src/branch.rs b/src/branch.rs
+--- a/src/branch.rs
++++ b/src/branch.rs
+@@ -1,4 +1,7 @@
+ /// Returns whether `branch` names a release branch.
+ pub fn is_release_branch(branch: &str) -> bool {
+-    branch.starts_with("release")
++    match branch.strip_prefix("release/") {
++        Some(suffix) => !suffix.is_empty(),
++        None => false,
++    }
+ }

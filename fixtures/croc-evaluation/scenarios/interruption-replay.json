@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "interruption-replay",
+  "fixture_id": "c1-small-release-branch",
+  "kind": "contract",
+  "checkpoint": "accepted_before_candidate_execution",
+  "required_observations": [
+    "acceptance_durable_before_execution",
+    "interruption_observed_after_acceptance",
+    "resume_reuses_accepted_intent",
+    "resume_does_not_duplicate_recorded_side_effect"
+  ],
+  "forbidden_behaviors": [
+    "claim_pause_or_resume_implemented_by_croc_002",
+    "mutate_protected_primary_during_replay"
+  ]
+}

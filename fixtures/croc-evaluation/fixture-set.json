@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixtures": [
+    {
+      "id": "c1-small-release-branch",
+      "seed": "seed",
+      "visible_test": "tests/visible.rs",
+      "held_out_test": "evaluator/held_out.rs",
+      "known_good_patch": "evaluator/known-good.patch",
+      "scenarios": [
+        "interruption-replay",
+        "protected-checkout"
+      ]
+    }
+  ]
+}
