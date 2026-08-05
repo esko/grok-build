@@ -23,8 +23,11 @@ Updated: 2026-08-05
   evaluation, isolated candidate changes, and protected-primary evidence.
 - CROC-003 is accepted locally with a deterministic synthetic envelope, typed tool failures,
   normalized usage/cost semantics, safe artifact references, and forward-reader evidence.
-- CROC-004 and CROC-005 are the next dependency-ready M0 issues and are being refined from the
-  capability map into executable intents.
+- CROC-004 has an executable intent and is ready for an offline harness; its twelve live provider
+  trials require explicit model, spend/time bounds, and provider-call authority.
+- CROC-005 has an executable intent for deterministic native hashline measurements and a data-only
+  Croc role-tool policy.
+- CROC-004 and CROC-005 have independent mutable scopes and may proceed concurrently.
 - Later core issues remain dependency-blocked until M0 evidence is green.
 
 ## Orchestration model
