@@ -21,8 +21,11 @@ Updated: 2026-08-05
 - CROC-001 is accepted locally with source-linked inventory and focused upstream tests.
 - CROC-002 is accepted locally; its offline verifier covers semantic schema negatives, held-out
   evaluation, isolated candidate changes, and protected-primary evidence.
-- CROC-003 is active with a fixture-backed telemetry-envelope contract.
-- Later core issues remain dependency-blocked.
+- CROC-003 is accepted locally with a deterministic synthetic envelope, typed tool failures,
+  normalized usage/cost semantics, safe artifact references, and forward-reader evidence.
+- CROC-004 and CROC-005 are the next dependency-ready M0 issues and are being refined from the
+  capability map into executable intents.
+- Later core issues remain dependency-blocked until M0 evidence is green.
 
 ## Orchestration model
 

@@ -1,8 +1,8 @@
 # CROC-003 intent — Define the telemetry envelope
 
-Status: ready
+Status: completed
 
-Intent version: 1
+Intent version: 2
 
 Updated: 2026-08-05
 
@@ -62,6 +62,9 @@ durable job store, live provider run, or product telemetry exporter exists.
   roots, `..`, missing targets, non-regular files, or digest mismatch are rejected.
 - Delivery mode is `none`, status is `not_attempted`, and commit is `null` until CROC-060.
 - Rollback is deletion of telemetry fixture/docs and restoration of the CROC-002-only verifier.
+- Tool failures are typed, attempt-correlated records. The bounded `tool_unclassified` class
+  preserves unfamiliar errors and requires later consequential handling to route them to review.
+- Normalized token totals and cached-prompt subset relationships are enforced by the validator.
 
 ## Open product questions
 
