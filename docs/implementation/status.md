@@ -19,7 +19,8 @@ Updated: 2026-08-05
 ## Active work
 
 - CROC-001 is accepted locally with source-linked inventory and focused upstream tests.
-- CROC-002 is the next ready issue; later core issues remain dependency-blocked.
+- CROC-002 is active with a fixture-only intent and offline acceptance contract.
+- Later core issues remain dependency-blocked.
 
 ## Orchestration model
 
