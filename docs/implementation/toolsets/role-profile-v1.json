@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "kind": "croc_role_tool_policy",
+  "runtime_enforced": false,
+  "measurement": {
+    "prompt_prefix_digest_algorithm": "sha256-v1",
+    "tool_order_digest_algorithm": "sha256-v1",
+    "output_budget_states": [
+      "not_configured",
+      "configured_not_enforced",
+      "enforced"
+    ]
+  },
+  "roles": [
+    {
+      "id": "coordinator",
+      "upstream_mapping": "grok_build_orchestrator (observed only; Croc policy removes Bash)",
+      "prompt_prefix": "Coordinate and inspect; delegate all mutations.",
+      "prompt_prefix_digest": "sha256-v1:8d0c284cec85c59e5ea76943d042206fbfcff502f86bbf3dd74c263cb129633e",
+      "ordered_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "GrokBuild:task"],
+      "ordered_tool_digest": "sha256-v1:5ba151757acd17a2b3792c1d4b7d835fcacdf27a789e1f0a76ef7a0777fdc363",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "GrokBuild:task"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "GrokBuildHashline:hashline_edit", "OpenCode:write", "GrokBuild:run_terminal_cmd"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "none", "artifacts": "none", "shell": "none"}
+    },
+    {
+      "id": "explorer",
+      "upstream_mapping": "explore",
+      "prompt_prefix": "Inspect only; report evidence without mutation.",
+      "prompt_prefix_digest": "sha256-v1:6b5ec252beb70935fe9a798197dc2acc931ec9287211b24c8cfa05e24cdabd4b",
+      "ordered_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep"],
+      "ordered_tool_digest": "sha256-v1:db1b85b39283eeb219ad3e5bb2911fb052cfbfcbb96a8c47c83367e0798fc3c3",
+      "tool_schema_digest": {"state": "available_subset", "digest": "sha256-v1:ab81f8ba2c2e2c1b7081e5db01c4f2750b62d3960cb6525c3ca711e87fb74cae", "included_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep"]},
+      "allowed_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "GrokBuildHashline:hashline_edit", "OpenCode:write", "GrokBuild:run_terminal_cmd"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "none", "artifacts": "none", "shell": "none"}
+    },
+    {
+      "id": "planner",
+      "upstream_mapping": "plan (artifact output is Croc policy only)",
+      "prompt_prefix": "Plan from evidence; do not edit a repository.",
+      "prompt_prefix_digest": "sha256-v1:4eec2834ed3059b645abb4fe40a0bb1966094adf23c0be48f148d6ae24fd791d",
+      "ordered_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "Croc:artifact_write"],
+      "ordered_tool_digest": "sha256-v1:dbb717300c9d32a78dcda2cce81acb71fe94e43414e0369faa84e92e90828782",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "Croc:artifact_write"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "GrokBuildHashline:hashline_edit", "OpenCode:write", "GrokBuild:run_terminal_cmd"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "none", "artifacts": "design_only", "shell": "none"}
+    },
+    {
+      "id": "implementer",
+      "upstream_mapping": "none (C1 runtime mapping owns enforcement)",
+      "prompt_prefix": "Change only the assigned workspace and verify it.",
+      "prompt_prefix_digest": "sha256-v1:a96c7a35a4e08da09c1ac7b187e4ac55d7d8dad9209cb4992ceeac66e93dea9f",
+      "ordered_tool_ids": ["GrokBuildHashline:hashline_read", "GrokBuildHashline:hashline_edit", "GrokBuildHashline:hashline_grep", "GrokBuild:run_terminal_cmd"],
+      "ordered_tool_digest": "sha256-v1:15c2f2eae4063fc476f055d78fb026be21f9a3c3b4b2301f2e66f0fcb4940b1b",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["GrokBuildHashline:hashline_read", "GrokBuildHashline:hashline_edit", "GrokBuildHashline:hashline_grep", "GrokBuild:run_terminal_cmd"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "OpenCode:write", "Croc:deliver", "GrokBuild:task"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "assigned_workspace_only", "artifacts": "assigned_workspace_only", "shell": "assigned_workspace_only"}
+    },
+    {
+      "id": "reviewer",
+      "upstream_mapping": "none (policy has no production preset)",
+      "prompt_prefix": "Review evidence; emit findings but never edit.",
+      "prompt_prefix_digest": "sha256-v1:120d825635e0fba32126ced6e9a19ad64e0d92d1b4198adf1aaa3953cd4c6747",
+      "ordered_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "Croc:finding_write"],
+      "ordered_tool_digest": "sha256-v1:af86a0663fb50c88cce1eccc21e7d1fe66194bebd09a29f226d130a14ccb6429",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["GrokBuild:read_file", "GrokBuild:list_dir", "GrokBuild:grep", "Croc:finding_write"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "GrokBuildHashline:hashline_edit", "OpenCode:write", "GrokBuild:run_terminal_cmd", "GrokBuild:task"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "none", "artifacts": "finding_only", "shell": "read_only"}
+    },
+    {
+      "id": "repair",
+      "upstream_mapping": "none (C1 runtime mapping owns enforcement)",
+      "prompt_prefix": "Repair the assigned failed unit, then rerun its verification.",
+      "prompt_prefix_digest": "sha256-v1:5de0a74b03737705d145f86ee158b1b31a500bebefb68b546a2b5c3d4bbb53b8",
+      "ordered_tool_ids": ["GrokBuildHashline:hashline_read", "GrokBuildHashline:hashline_edit", "GrokBuild:run_terminal_cmd"],
+      "ordered_tool_digest": "sha256-v1:0688b6bf526bc5be44b606fd3f3ab48ebe9867b678a9994873a22b30155d0ebf",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["GrokBuildHashline:hashline_read", "GrokBuildHashline:hashline_edit", "GrokBuild:run_terminal_cmd"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "OpenCode:write", "Croc:deliver", "GrokBuild:task"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "assigned_failed_unit_only", "artifacts": "assigned_failed_unit_only", "shell": "original_verification_only"}
+    },
+    {
+      "id": "ui_navigator_verifier",
+      "upstream_mapping": "browser_use (observed only; Croc policy is sandbox-only)",
+      "prompt_prefix": "Capture reproducible sandbox UI evidence; never use production credentials.",
+      "prompt_prefix_digest": "sha256-v1:70302ce6db1762e6472468cda10a33136be1a6ae0901dc5fb7bae0f1e26e76eb",
+      "ordered_tool_ids": ["CrocUi:screenshot", "CrocUi:dom_snapshot", "CrocUi:accessibility_snapshot", "CrocUi:network_trace"],
+      "ordered_tool_digest": "sha256-v1:2f5ba54054d8dd41419abc7f3b972e5fb6562dad6599f397ec08003a4c055c46",
+      "tool_schema_digest": {"state": "not_available_policy_only", "digest": null, "included_tool_ids": []},
+      "allowed_tool_ids": ["CrocUi:screenshot", "CrocUi:dom_snapshot", "CrocUi:accessibility_snapshot", "CrocUi:network_trace"],
+      "denied_tool_ids": ["GrokBuild:search_replace", "GrokBuildHashline:hashline_edit", "OpenCode:write", "GrokBuild:run_terminal_cmd", "Croc:production_credentials", "Croc:deliver"],
+      "output_budget": {"state": "not_configured", "max_output_tokens": null},
+      "mutation_scope": {"repository": "none", "artifacts": "ui_evidence_only", "shell": "none"}
+    }
+  ]
+}

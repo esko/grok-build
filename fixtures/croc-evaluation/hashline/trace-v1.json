@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "croc_native_edit_comparison",
+  "runtime_enforced": false,
+  "corpus": "seed/trace.txt",
+  "hashline": {
+    "scheme": "chunk",
+    "hash_len": 3,
+    "chunk_size": 8
+  },
+  "operation_convention": "Each row records every executed public tool call in order; observed read/call/edit/retry counts and the operation digest are derived from that sequence. Internal filesystem access and test-only typed classification are not tool calls.",
+  "provider_usage_tokens": {
+    "state": "not_reported",
+    "value": null
+  },
+  "latency": {
+    "state": "not_compared",
+    "value": null
+  },
+  "pairwise_cases": [
+    "fresh_unique",
+    "same_chunk_intervening_mutation",
+    "insert_above_bounded_recovery",
+    "duplicate_nearby_candidates"
+  ],
+  "algorithm_specific_cases": [
+    "standard_invalid_edit_input",
+    "hashline_malformed_anchor",
+    "standard_missing_exact_target",
+    "hashline_out_of_range_anchor"
+  ],
+  "evidence": [
+    "canonical_source_before_at_edit_after_digests",
+    "ordered_observed_operation_digests",
+    "per_operation_registered_schema_request_response_bytes",
+    "typed_failure_classifications",
+    "no_mutation_on_expected_failure"
+  ]
+}

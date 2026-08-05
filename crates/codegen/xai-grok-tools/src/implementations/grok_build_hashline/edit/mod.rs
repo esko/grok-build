@@ -9,6 +9,12 @@ pub mod apply;
 pub mod range_policy;
 pub mod types;
 
+// CROC-005 deliberately keeps its native-edit comparison test-only.  The
+// fixture exercises these exact upstream primitives without adding a second
+// editor or exposing any new runtime surface.
+#[cfg(test)]
+mod croc_comparison_tests;
+
 pub use types::{HashlineEditInput, HashlineEditOutput, HashlineOp};
 
 use super::config::HashlineSchemeParams;
