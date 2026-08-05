@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-08-05T00:00:00Z",
+  "upstream": {
+    "name": "xAI Grok Build",
+    "url": "https://github.com/xai-org/grok-build.git",
+    "commit": "ed6d543643628663873c5de28298e022ed634238",
+    "workspace_packages": 81,
+    "composition_root": {
+      "package": "xai-grok-pager-bin",
+      "target": "xai-grok-pager",
+      "source": "crates/codegen/xai-grok-pager-bin/src/main.rs"
+    }
+  },
+  "build": {
+    "rust": "1.94.0",
+    "dotslash": "0.5.7",
+    "protoc": "29.3",
+    "bubblewrap": {
+      "version": "0.11.0",
+      "namespace_probe": "unavailable",
+      "reason": "kernel does not permit the required unprivileged user namespace"
+    }
+  },
+  "workflow": {
+    "crate": "xai-workflow",
+    "source": "crates/codegen/xai-workflow/src/lib.rs",
+    "runtime": "rhai",
+    "default_agent_budget": 128,
+    "maximum_agent_budget": 1024,
+    "maximum_parallel_items_per_call": 1024,
+    "maximum_concurrent_agents": 16,
+    "maximum_agent_attempts_with_schema_retry": 2048,
+    "maximum_host_calls": 10000,
+    "maximum_journal_bytes": 67108864,
+    "maximum_journal_entries": 10000,
+    "maximum_active_runs_per_session": 4,
+    "agent_options": [
+      "prompt",
+      "label",
+      "model",
+      "max_output_tokens",
+      "agent_type",
+      "capability_mode",
+      "isolation_worktree",
+      "fork_context",
+      "resume_from",
+      "output_schema",
+      "phase"
+    ],
+    "agent_option_semantics": {
+      "max_output_tokens": "deprecated_ignored",
+      "budget_control": "logical_agent_calls"
+    },
+    "host_calls": [
+      "reserve_agent_calls",
+      "release_agent_calls",
+      "spawn_agent",
+      "phase",
+      "log",
+      "telemetry",
+      "budget",
+      "render_template",
+      "write_scratch_file",
+      "read_scratch_file",
+      "git_diff_since"
+    ],
+    "capabilities": [
+      "parallel_agents",
+      "pause",
+      "cancellation",
+      "journal_replay",
+      "replay_divergence_detection",
+      "torn_tail_recovery",
+      "scratch_files",
+      "typed_output_schema",
+      "worktree_isolation",
+      "telemetry"
+    ],
+    "missing_agent_options": [
+      "project_id",
+      "cwd"
+    ]
+  },
+  "agents": {
+    "builtins": [
+      "grok-build",
+      "grok-build-concise",
+      "grok-build-plan",
+      "grok-build-plan-no-subagents",
+      "grok-build-ask-user",
+      "codex",
+      "opencode",
+      "general-purpose",
+      "explore",
+      "plan",
+      "browser-use",
+      "grok-build-orchestrator"
+    ],
+    "toolset_presets": [
+      "grok-build",
+      "grok-build-concise",
+      "grok-build-plan",
+      "codex",
+      "explore",
+      "plan",
+      "grok-computer"
+    ],
+    "orchestrator_source": "crates/codegen/xai-grok-agent/src/config.rs",
+    "workflow_spawn_cwd_behavior": {
+      "source": "crates/codegen/xai-grok-shell/src/session/workflow/host_service.rs",
+      "value": null
+    }
+  },
+  "source_evidence": {
+    "workflow_limits": "crates/codegen/xai-workflow/src/lib.rs",
+    "journal_limits": "crates/codegen/xai-workflow/src/journal.rs",
+    "host_concurrency_and_attempts": "crates/codegen/xai-grok-shell/src/session/workflow/host_service.rs",
+    "builtin_agent_names": "crates/codegen/xai-grok-agent/src/config.rs"
+  },
+  "hashline": {
+    "source": "crates/codegen/xai-grok-tools/src/implementations/grok_build_hashline",
+    "tools": [
+      "hashline_read",
+      "hashline_grep",
+      "hashline_edit"
+    ],
+    "schemes": [
+      "chunk",
+      "content_only"
+    ],
+    "default_hash_length": 3,
+    "default_chunk_size": 8,
+    "offline_benchmark": true,
+    "stale_anchor_retry_context": true
+  },
+  "persistence": {
+    "uuid_v7": true,
+    "locked_jsonl_source": "crates/codegen/xai-grok-shell/src/session/storage/jsonl/mod.rs",
+    "atomic_write_source": "crates/codegen/xai-grok-shell/src/session/workflow/store.rs",
+    "workflow_store_scope": "conversation_session",
+    "global_job_store": false,
+    "project_registry": false
+  },
+  "providers": {
+    "api_backends": [
+      "chat_completions",
+      "responses",
+      "messages"
+    ],
+    "source": "crates/codegen/xai-grok-sampling-types/src/types.rs",
+    "native_semantics": [
+      "streaming",
+      "reasoning_replay_policy",
+      "usage",
+      "cost",
+      "cache_metadata",
+      "cancellation",
+      "retry_classification"
+    ]
+  },
+  "croc_gaps": [
+    "product_identity_and_xdg_paths",
+    "project_registry",
+    "workflow_project_and_cwd_targeting",
+    "global_durable_jobs",
+    "intent_and_work_packet_artifacts",
+    "typed_findings_and_gate_outcomes",
+    "approval_and_commit_delivery",
+    "ship_report",
+    "jobs_core_feature_gate",
+    "first_job_fixture"
+  ]
+}

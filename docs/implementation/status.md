@@ -1,0 +1,30 @@
+# Croc delivery status
+
+Updated: 2026-08-05
+
+## Repository
+
+- Integration branch: `croc/integration`
+- Fork point: `ed6d543643628663873c5de28298e022ed634238`
+- Remotes: `upstream` only; `origin` intentionally absent.
+- Reference packages preserved at `croc-project-plan-final/` and `croc-user-docs-final/`.
+
+## Environment
+
+- Rust: 1.94.0 (pinned toolchain installed with rustfmt and clippy)
+- DotSlash: 0.5.7
+- protoc: 29.3 through `bin/protoc`
+- Bubblewrap: 0.11.0 is installed, but the capability probe fails because the kernel does not permit creating the required user namespace. C1 therefore uses worktree/process isolation; the resource-scheduler milestone must retain this sandbox limitation.
+
+## Active work
+
+- CROC-001 is accepted locally with source-linked inventory and focused upstream tests.
+- CROC-002 is the next ready issue; later core issues remain dependency-blocked.
+
+## Orchestration model
+
+The delegated-worker contract was amended on 2026-08-05 to use `gpt-5.6-terra` at high effort. That model and effort are exposed in the current session; delegated work is no longer blocked by model availability.
+
+## Deferred external actions
+
+No origin, push, pull request, remote merge, CI activation, release publication, or other external mutation is in scope.
