@@ -19,7 +19,9 @@ Updated: 2026-08-05
 ## Active work
 
 - CROC-001 is accepted locally with source-linked inventory and focused upstream tests.
-- CROC-002 is active with a fixture-only intent and offline acceptance contract.
+- CROC-002 is accepted locally; its offline verifier covers semantic schema negatives, held-out
+  evaluation, isolated candidate changes, and protected-primary evidence.
+- CROC-003 is active with a fixture-backed telemetry-envelope contract.
 - Later core issues remain dependency-blocked.
 
 ## Orchestration model

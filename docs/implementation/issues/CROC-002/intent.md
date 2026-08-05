@@ -1,8 +1,8 @@
 # CROC-002 intent — Create the C1 evaluation fixture
 
-Status: ready
+Status: completed
 
-Intent version: 1
+Intent version: 2
 
 Updated: 2026-08-05
 
@@ -56,6 +56,8 @@ runtime itself.
   contains only task instructions, source, and visible tests.
 - Scenario contracts are JSON and validated as a closed canonical set by the offline verifier.
 - Rollback is deletion of fixture and issue artifacts only; no upstream runtime behavior changes.
+- Acceptance required executable negative schema cases and exact ordered machine identifiers for
+  scenario semantics; arbitrary non-empty prose is not a stable downstream contract.
 
 ## Open product questions
 
