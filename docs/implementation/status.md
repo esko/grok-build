@@ -61,6 +61,27 @@ in `croc-project-plan-final/AGENTS.md`.
 
 The delegated-worker contract was amended on 2026-08-05 to use `gpt-5.6-terra` at high effort. That model and effort are exposed in the current session; delegated work is no longer blocked by model availability.
 
+Superseded 2026-08-06 (later): the Codex coordinator exhausted its weekly quota (`weekly 0% left`,
+resets 2026-08-12) and Antigravity exhausted its own. By explicit user instruction the Claude writer
+took over the orchestrator role, including review and integration onto `croc/integration`. Codex and
+Antigravity are unavailable, not merely idle; do not dispatch to them before their reset.
+
+Current fleet: Claude as orchestrator/reviewer/integrator; Pi (`herdr` tab 3, `w2:p4`) as a writer
+suited to narrow, mechanically checkable tasks; Reasonix and DeepSeek being brought up in tab 4.
+
+Integrated so far: CROC-020 at `73487eb`, CROC-021 at `40c39f4`, its API contract at `f946609`, and
+its acceptance record at `9a151e6`. CROC-030's WorkPacket artifact type is with Pi in
+`/home/esko/.local/share/croc/worktrees/CROC-030`. CROC-022 is unowned after Codex ran out mid-brief.
+
+The first CROC-022 attempt is archived unmodified at
+`/home/esko/.local/share/croc/abandoned/CROC-022-antigravity-2026-08-06/`. Roughly 1,100 of its
+1,847 lines duplicated the job store and are superseded by CROC-021; its `cli_commands.rs`,
+`coordinator_tools.rs`, `artifacts.rs`, and `ship_report.rs` remain useful source material. Its
+`TEST_READY.md` claims a passing suite, which this host could not have produced — treat that claim
+as unverified.
+
+The earlier amendment, retained for history:
+
 Amended again on 2026-08-06 by explicit user authorization. Four writers now run concurrently:
 
 - Codex writer on CROC-004, mutable scope `fixtures/croc-baselines/` and `docs/implementation/issues/CROC-004/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-004`.
