@@ -34,10 +34,9 @@ Updated: 2026-08-06
   Remove the known untracked `croc-test-marker` before accepting the candidate.
 - CROC-004's twelve live provider trials still require explicit authority before M0 can close; no
   provider call has been made.
-- The reviewed fork/design donor map was recorded in local commit `3264b22`. Its read-only review
-  found one documentation repair still required before treating CROC-010 as complete: every donor
-  row needs an explicit downstream issue mapping, and the Open Grok row must name the live model
-  catalog and usage/quota transplant scope.
+- The reviewed fork/design donor map was recorded in local commits `3264b22` and `3f03d0e`. Its
+  read-only review is now closed: every donor row has an explicit downstream issue mapping, and
+  the Open Grok row names the live model catalog and usage/quota transplant scope.
 - Later core issues remain dependency-blocked until M0 evidence is green.
 
 ## Resume pointer
