@@ -1819,7 +1819,18 @@ fn dispatch_doctor_if_requested(args: &PagerArgs) -> bool {
     }
     true
 }
-fn main() {
+fn dispatch_projects_if_requested(args: &PagerArgs) -> Result<bool> {
+    if !matches!(args.command, Some(Command::Projects(_))) {
+        return Ok(false);
+    }
+    let mut args = args.clone().apply_cwd()?;
+    let Some(Command::Projects(projects_args)) = args.command.take() else {
+        unreachable!("projects command changed while applying cwd")
+    };
+    xai_grok_pager::projects_cmd::run(projects_args)?;
+    Ok(true)
+}
+pub(crate) fn main() {
     if let Some(code) = xai_grok_pager::app::mermaid_worker::maybe_run_render_subprocess() {
         std::process::exit(code);
     }
@@ -1829,6 +1840,14 @@ fn main() {
     let args = PagerArgs::parse_cli();
     if dispatch_version_if_requested(&args) || dispatch_doctor_if_requested(&args) {
         return;
+    }
+    match dispatch_projects_if_requested(&args) {
+        Ok(true) => return,
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("Error: {error:#}");
+            std::process::exit(1);
+        }
     }
     xai_grok_pager_minimal::install();
     #[cfg(all(feature = "jemalloc", unix))]
@@ -1975,6 +1994,9 @@ async fn async_main(args: PagerArgs) -> Result<()> {
     let update_config = build_update_config();
     if let Some(command) = args.command.take() {
         match command {
+            Command::Projects(_) => {
+                unreachable!("projects was consumed before runtime startup")
+            }
             Command::Version { json } => {
                 if json {
                     let payload = serde_json::json!({
@@ -2604,6 +2626,12 @@ mod tests {
             subcommand.command,
             Some(Command::Version { json: false })
         ));
+    }
+    #[test]
+    fn croc_projects_is_a_distinct_early_intent() {
+        let projects = PagerArgs::try_parse_from(["croc", "projects", "list"]).unwrap();
+        assert!(matches!(projects.command, Some(Command::Projects(_))));
+        assert!(!projects.version);
     }
     #[cfg(all(feature = "jemalloc", unix))]
     struct TempHeapDump(std::path::PathBuf);

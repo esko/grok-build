@@ -9,6 +9,11 @@ description = "Shared config loading for Grok — grok_home, effective config (r
 base64 = { workspace = true }
 blake3 = { workspace = true }
 dunce = { workspace = true }
+dirs = { workspace = true }
+fs2 = { workspace = true }
+git2 = { version = "0.20", default-features = false, features = [
+    "vendored-libgit2",
+] }
 # Shared signed deployment-config envelope contract with the cli-chat-proxy signer.
 prod-mc-cli-chat-proxy-types = { path = "../../../prod/mc/cli-chat-proxy-types" }
 ring = { workspace = true }
@@ -16,6 +21,7 @@ semver = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 shellexpand = "3.1"
+shlex = { workspace = true }
 thiserror = { workspace = true }
 toml = { workspace = true }
 tracing = { workspace = true }

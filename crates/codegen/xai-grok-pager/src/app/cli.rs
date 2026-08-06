@@ -1,12 +1,14 @@
 //! CLI argument parsing for the pager.
 pub use crate::headless::OutputFormat;
-use clap::{ArgAction, Parser, Subcommand, ValueHint};
+use clap::{ArgAction, CommandFactory, FromArgMatches, Parser, Subcommand, ValueHint};
 use clap_complete::Shell;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 /// Top-level commands for the pager binary.
 #[derive(Debug, Clone, Subcommand)]
 pub enum Command {
+    /// Manage Croc's registered projects
+    Projects(crate::projects_cmd::ProjectsArgs),
     /// Run Grok without the interactive UI
     Agent(Box<AgentArgs>),
     /// Show the configuration Grok discovers for this directory
@@ -814,16 +816,48 @@ fn strip_cur_dir(path: PathBuf) -> PathBuf {
 impl PagerArgs {
     /// Parse CLI arguments without applying side effects.
     pub fn parse_cli() -> Self {
-        let bin_name = std::env::args()
-            .next()
+        let argv: Vec<std::ffi::OsString> = std::env::args_os().collect();
+        let bin_name = argv
+            .first()
+            .and_then(|value| value.to_str())
             .as_deref()
             .map(std::path::Path::new)
             .and_then(|p| p.file_name())
             .and_then(|n| n.to_str())
-            .filter(|n| *n == "grok" || *n == "agent")
-            .unwrap_or("grok")
-            .to_owned();
-        Self::parse_from(std::iter::once(bin_name).chain(std::env::args().skip(1)))
+            .and_then(|name| match name {
+                "grok" => Some("grok"),
+                "agent" => Some("agent"),
+                "croc" => Some("croc"),
+                _ => None,
+            })
+            .unwrap_or("grok");
+        Self::try_parse_for_binary(bin_name, argv).unwrap_or_else(|error| error.exit())
+    }
+
+    /// Build the executable-specific command surface. Croc additions stay hidden from and are
+    /// rejected by the upstream-compatible `grok` and `agent` identities.
+    pub(crate) fn try_parse_for_binary(
+        bin_name: &'static str,
+        argv: Vec<std::ffi::OsString>,
+    ) -> Result<Self, clap::Error> {
+        let mut command = Self::command().name(bin_name);
+        if bin_name == "croc" {
+            command = command.about("Croc — maintained Grok Build orchestration fork");
+        } else {
+            command = command.mut_subcommand("projects", |subcommand| subcommand.hide(true));
+        }
+        let matches = command.try_get_matches_from(argv)?;
+        let parsed = Self::from_arg_matches(&matches)?;
+        if bin_name != "croc" && matches!(parsed.command, Some(Command::Projects(_))) {
+            return Err(Self::command()
+                .name(bin_name)
+                .mut_subcommand("projects", |subcommand| subcommand.hide(true))
+                .error(
+                    clap::error::ErrorKind::InvalidSubcommand,
+                    "the `projects` command belongs to the `croc` executable",
+                ));
+        }
+        Ok(parsed)
     }
     /// Apply launch-directory path anchoring and `--cwd` after early commands
     /// have been dispatched without filesystem or process initialization.
@@ -1025,6 +1059,44 @@ impl PagerArgs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn croc_projects_surface_is_isolated_from_upstream_binary_names() {
+        let argv = |name: &str| {
+            [name, "projects", "list"]
+                .into_iter()
+                .map(std::ffi::OsString::from)
+                .collect()
+        };
+        assert!(matches!(
+            PagerArgs::try_parse_for_binary("croc", argv("croc"))
+                .unwrap()
+                .command,
+            Some(Command::Projects(_))
+        ));
+        assert!(PagerArgs::try_parse_for_binary("grok", argv("grok")).is_err());
+        assert!(PagerArgs::try_parse_for_binary("agent", argv("agent")).is_err());
+        let grok_help = PagerArgs::try_parse_for_binary(
+            "grok",
+            ["grok", "--help"]
+                .into_iter()
+                .map(std::ffi::OsString::from)
+                .collect(),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(!grok_help.contains("projects"));
+        let croc_help = PagerArgs::try_parse_for_binary(
+            "croc",
+            ["croc", "--help"]
+                .into_iter()
+                .map(std::ffi::OsString::from)
+                .collect(),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(croc_help.contains("projects"));
+        assert!(croc_help.contains("Croc"));
+    }
     #[test]
     fn version_flags_parse_as_early_intent_without_exiting() {
         for flag in ["--version", "-v", "-V"] {
