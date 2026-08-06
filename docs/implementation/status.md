@@ -69,9 +69,25 @@ Antigravity are unavailable, not merely idle; do not dispatch to them before the
 Current fleet: Claude as orchestrator/reviewer/integrator; Pi (`herdr` tab 3, `w2:p4`) as a writer
 suited to narrow, mechanically checkable tasks; Reasonix and DeepSeek being brought up in tab 4.
 
-Integrated so far: CROC-020 at `73487eb`, CROC-021 at `40c39f4`, its API contract at `f946609`, and
-its acceptance record at `9a151e6`. CROC-030's WorkPacket artifact type is with Pi in
-`/home/esko/.local/share/croc/worktrees/CROC-030`. CROC-022 is unowned after Codex ran out mid-brief.
+Integrated so far: CROC-020 at `73487eb`, CROC-021 at `40c39f4`, its API contract at `f946609`, its
+acceptance record at `9a151e6`, and the partial CROC-030 WorkPacket artifact type at `34f28c0`. The
+configuration crate suite stands at 225 passing, 0 failing.
+
+CROC-030 is deliberately partial: the artifact type only. Coordinator grounding output and workflow
+argument wiring depend on CROC-022 and were not attempted.
+
+CROC-022 is unowned. Codex ran out of quota mid-brief and never created its worktree.
+
+Two operational findings from this session, both worth keeping:
+
+- The Pi worker wiped the git index of its own worktree and deleted `crates/common/` from disk
+  mid-task. Worktree isolation contained it completely: nothing outside
+  `/home/esko/.local/share/croc/worktrees/CROC-030` was touched, and a `reset --hard` plus
+  `clean -fd` restored it after clearing a stale `index.lock`. This is the concrete argument for
+  the one-writer-per-worktree rule, and against letting any writer work in the integration root.
+- Pi's implementation was correct but one of its own tests was not: it appended an empty entry to a
+  non-empty vector and asserted the reported index was 0. A delegated worker's passing-test claim
+  is not evidence; every result in this session was re-run before acceptance.
 
 The first CROC-022 attempt is archived unmodified at
 `/home/esko/.local/share/croc/abandoned/CROC-022-antigravity-2026-08-06/`. Roughly 1,100 of its
