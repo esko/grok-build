@@ -2,12 +2,12 @@
 
 Implementation, architecture, ADR, experiment, delivery, and agent-operating documents.
 
-Generated: 2026-08-04
+Generated: 2026-08-06
 
 - Package directory: `croc-project-plan-final`
-- Content files excluding this manifest: **112**
-- Markdown documents excluding this manifest: **112**
-- Approximate Markdown word count excluding this manifest: **28,263**
+- Content files excluding this manifest: **113**
+- Markdown documents excluding this manifest: **113**
+- Approximate Markdown word count excluding this manifest: **28,931**
 
 The table excludes `MANIFEST.md` so its own hash and counts do not become circular.
 
@@ -20,6 +20,7 @@ The table excludes `MANIFEST.md` so its own hash and counts do not become circul
 | `README.md` | 620 | `cb48cb5d079d` |
 | `REMEDIATION_REPORT.md` | 142 | `513f35e3f3cc` |
 | `docs/00-context/open-grok-donor-map.md` | 514 | `d024336603c6` |
+| `docs/00-context/fork-design-donor-map.md` | 497 | `6608deaa3163` |
 | `docs/00-context/research-lessons.md` | 465 | `90ae8e05ec3a` |
 | `docs/00-context/upstream-baseline.md` | 327 | `e85db9ef144b` |
 | `docs/01-product/principles.md` | 271 | `3e203b001e92` |
@@ -60,7 +61,7 @@ The table excludes `MANIFEST.md` so its own hash and counts do not become circul
 | `docs/03-specs/program-units.md` | 96 | `60adf6b838e4` |
 | `docs/03-specs/project-policy.md` | 58 | `c0450bbd6cd4` |
 | `docs/03-specs/project-registry.md` | 119 | `01786b60160d` |
-| `docs/03-specs/provider-adapters.md` | 222 | `689e28a12bc6` |
+| `docs/03-specs/provider-adapters.md` | 304 | `efda2c1b5816` |
 | `docs/03-specs/resource-scheduler.md` | 70 | `661f7234a8bd` |
 | `docs/03-specs/supervisor.md` | 103 | `1b2495db1f26` |
 | `docs/03-specs/swarm-primitives.md` | 174 | `35a173a9c6f7` |
@@ -77,7 +78,7 @@ The table excludes `MANIFEST.md` so its own hash and counts do not become circul
 | `docs/04-experiments/review-ensembles.md` | 108 | `8e43e0f4ea7b` |
 | `docs/04-experiments/ui-exploration.md` | 206 | `67ac3172d32e` |
 | `docs/05-delivery/definition-of-done.md` | 88 | `3938c1eb071f` |
-| `docs/05-delivery/issues/backlog.md` | 3,302 | `23bca4254a78` |
+| `docs/05-delivery/issues/backlog.md` | 3,355 | `9667e09c481f` |
 | `docs/05-delivery/issues/implementation-ready-core-slice.md` | 701 | `60276b752be6` |
 | `docs/05-delivery/milestones/C1-core-vertical-slice.md` | 114 | `6b82b87ab1e2` |
 | `docs/05-delivery/milestones/M0-baseline-and-measurement.md` | 112 | `75347d4e6ad2` |
@@ -117,7 +118,7 @@ The table excludes `MANIFEST.md` so its own hash and counts do not become circul
 | `docs/06-adrs/ADR-0023-use-croc-product-identity.md` | 221 | `a41a562ec255` |
 | `docs/06-adrs/ADR-0024-decouple-core-delivery-from-provider-expansion.md` | 186 | `8e3a14f67a4b` |
 | `docs/06-adrs/README.md` | 465 | `5d7fe28b0d2e` |
-| `docs/07-references/sources.md` | 385 | `2f2045ae65a6` |
+| `docs/07-references/sources.md` | 421 | `5ea7b018910f` |
 | `templates/DESIGN_DECISION.md` | 89 | `24bfb661d7c4` |
 | `templates/EXPERIMENT.md` | 104 | `2abeaf111e57` |
 | `templates/FINDING.md` | 62 | `a5c0307b46b4` |

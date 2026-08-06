@@ -65,9 +65,16 @@ Measure upstream hashline editing and define minimal role-specific toolsets befo
 
 Configure upstream/origin/donor and contributor documentation.
 
+Record the reviewed fork design map separately from the Open Grok code-donor
+ledger. Forge, Agent TUI, Legion, Hyper, and grok-pi remain read-only design
+references until a bounded issue authorizes a specific transplant.
+
 **Acceptance criteria**
 
 - No donor history is merged wholesale; donor is clearly read-only.
+- The reviewed fork/design map names each reference, snapshot, reusable idea,
+  explicit exclusion, and downstream issue without widening the product
+  contract.
 - Relevant tests, telemetry, documentation, and rollback/disable path are included.
 
 ## CROC-011 — Create Open Grok port ledger

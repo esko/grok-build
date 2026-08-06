@@ -4,6 +4,11 @@
 
 - xAI Grok Build repository: https://github.com/xai-org/grok-build
 - Open Grok donor: https://github.com/mweinbach/open-grok
+- Forge external-harness fork: https://github.com/DeveshParagiri/forge
+- Agent TUI runtime fork: https://github.com/jasonkneen/agent-tui
+- Legion heterogeneous-agent fork: https://github.com/Shawn5cents/grok-build-legion-edition
+- Hyper provider and packaging fork: https://github.com/DaviRain-Su/hyper-grok-build
+- Grok Pi runtime-projection fork: https://github.com/Dwsy/grok-pi
 - pstack source: https://github.com/cursor/plugins/tree/main/pstack
 - No Mistakes: https://github.com/kunchenguid/no-mistakes
 - OpenAI Symphony: https://github.com/openai/symphony
@@ -39,6 +44,7 @@ Research claims in this plan are hypotheses to validate in the fork's own enviro
 ## Package-internal synthesis
 
 - [Open Grok donor map](../00-context/open-grok-donor-map.md)
+- [Fork design and capability donor map](../00-context/fork-design-donor-map.md)
 - [Cursor harness experiment](../04-experiments/cursor-harness-lessons.md)
 - [Population use-case catalog](../04-experiments/population-use-case-catalog.md)
 - [Prompt, toolset, and delegation policy](../02-architecture/prompt-tool-and-delegation-policy.md)

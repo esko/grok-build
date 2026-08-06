@@ -34,4 +34,15 @@ Each port receives a source map, regression fixtures, and deletion condition. Do
 
 ## External CLI adapters
 
-Later adapters may launch installed CLI harnesses as subprocesses. They must expose lifecycle, session ID, stream events, cancellation, usage where available, and a clear noninteractive authentication contract. They remain optional and never become orchestration daemons.
+Later adapters may launch installed CLI harnesses as subprocesses. Their
+boundary follows the reviewed Forge design and must expose lifecycle,
+readiness, session ID, stream events, cancellation, usage where available, and
+a clear noninteractive authentication contract. A long-lived runtime/app-
+server implementation may be evaluated using the Agent TUI shape, but only
+behind the same boundary and only with measured warm-pool benefit.
+
+The first candidates are Claude Code and Antigravity. Codex remains native by
+default; a Codex CLI/app-server adapter requires a recorded behavior that the
+native provider cannot reproduce. Legion's role discovery and bounded repair
+ideas may inform capability profiles, but they do not authorize a fixed DAG or
+gateway dependency. See the [fork design and capability donor map](../00-context/fork-design-donor-map.md).
