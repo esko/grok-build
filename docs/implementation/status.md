@@ -58,6 +58,14 @@ in `croc-project-plan-final/AGENTS.md`.
 
 The delegated-worker contract was amended on 2026-08-05 to use `gpt-5.6-terra` at high effort. That model and effort are exposed in the current session; delegated work is no longer blocked by model availability.
 
+Amended again on 2026-08-06 by explicit user authorization. Three writers now run concurrently:
+
+- Codex writer on CROC-004, mutable scope `fixtures/croc-baselines/` and `docs/implementation/issues/CROC-004/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-004`.
+- Codex writer on CROC-020, mutable scope the project-registry/pager/shell files listed in its candidate and `docs/implementation/issues/CROC-020/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-020`.
+- Claude writer on CROC-021, mutable scope the new job-store module inside `crates/codegen/xai-grok-config/` and `docs/implementation/issues/CROC-021/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-021`.
+
+CROC-021 deliberately does not touch `crates/codegen/xai-grok-shell/src/croc/mod.rs`; that file has a single owner in the CROC-020 candidate, and the job-store re-export is deferred to the commit that lands second. The Codex coordinator retains sole ownership of cherry-picking accepted candidates onto `croc/integration`.
+
 ## Deferred external actions
 
 No origin, push, pull request, remote merge, CI activation, release publication, or other external mutation is in scope.

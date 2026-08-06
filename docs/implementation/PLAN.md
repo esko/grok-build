@@ -16,7 +16,16 @@ maintain a versioned intent artifact, and define deterministic verification. Acc
 after inspecting its diff and verification evidence. Integrate accepted work as local commits on
 `croc/integration`; ask the user only at the explicit human escalation boundary.
 
-Delegated implementation is restricted to Codex-native `gpt-5.6-terra` agents at high effort, with at most two independent writers and one read-only reviewer. Writers receive isolated worktrees and non-overlapping mutable scopes. No other model or reasoning effort is silently substituted.
+Delegated implementation is restricted to Codex-native `gpt-5.6-terra` agents at high effort, with at
+most two independent writers and one read-only reviewer. Writers receive isolated worktrees and
+non-overlapping mutable scopes. No other model or reasoning effort is silently substituted.
+
+Amended 2026-08-06 by explicit user authorization: one additional Claude-native writer may run
+concurrently with the two Codex writers, raising the cap to three independent writers plus one
+read-only reviewer. The exemption is narrow. The Claude writer is not a silent substitution: it is
+named in the delivery status artifact, receives its own isolated worktree, and holds a mutable scope
+that does not overlap any Codex writer's scope. Every other rule — inspected diff, deterministic
+verification, and acceptance before integration — applies to it unchanged.
 
 ## Dependency-ordered delivery
 
