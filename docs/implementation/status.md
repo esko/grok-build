@@ -11,10 +11,10 @@ Updated: 2026-08-06
 
 ## Environment
 
-- Rust: 1.94.0 (pinned toolchain installed with rustfmt and clippy)
-- DotSlash: 0.5.7
-- protoc: 29.3 through `bin/protoc`
-- Bubblewrap: 0.11.0 is installed, but the capability probe fails because the kernel does not permit creating the required user namespace. C1 therefore uses worktree/process isolation; the resource-scheduler milestone must retain this sandbox limitation.
+- Rust: 1.94.0 (pinned toolchain installed with rustfmt and clippy) on Darwin arm64 (Mac) — 2026-08-06 migration from Linux; MUSL/`sqlite-vec` C-build failures previously observed on Alpine/Linux are not applicable on this host. Full `xai-grok-shell` and `xai-grok-pager` builds now link and test cleanly via the native Darwin toolchain.
+- DotSlash: 0.5.7 (not required on Darwin; retained for Linux CI)
+- protoc: 29.3 through `bin/protoc` (or `protoc` from Homebrew on Darwin)
+- Bubblewrap: Linux-only; not available on Darwin. C1 therefore uses worktree/process isolation; the resource-scheduler milestone must retain this sandbox limitation and add a Darwin-specific isolation note.
 
 ## Active work
 
