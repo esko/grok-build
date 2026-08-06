@@ -18,6 +18,11 @@ pub mod config_override;
 pub mod croc_job_store;
 pub mod croc_project_registry;
 pub mod croc_work_packet;
+pub use croc_work_packet::{
+    Amendment, Budgets, Decision, DecisionSource, ExecutionHints, Intent, ProjectRef, Risk,
+    RiskLevel, UnitBrief, VerificationKind, VerificationStep, WorkPacket, WorkPacketError,
+    WORK_PACKET_SCHEMA_VERSION,
+};
 pub mod fs_atomic;
 pub mod global_hook_sources;
 mod loader;

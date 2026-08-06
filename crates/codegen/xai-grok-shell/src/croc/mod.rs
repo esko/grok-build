@@ -9,3 +9,5 @@ pub mod job_store {
 pub mod project_registry {
     pub use xai_grok_config::croc_project_registry::*;
 }
+
+pub mod intent;
