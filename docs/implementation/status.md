@@ -25,9 +25,11 @@ Updated: 2026-08-05
   normalized usage/cost semantics, safe artifact references, and forward-reader evidence.
 - CROC-004 has an executable intent and is ready for an offline harness; its twelve live provider
   trials require explicit model, spend/time bounds, and provider-call authority.
-- CROC-005 has an executable intent for deterministic native hashline measurements and a data-only
-  Croc role-tool policy.
-- CROC-004 and CROC-005 have independent mutable scopes and may proceed concurrently.
+- CROC-005 is accepted locally. Its deterministic native trace measures complete finalized tool
+  definitions and fair standard-versus-hashline cases; its versioned Croc role-tool policy is
+  explicitly data-only and not runtime-enforced.
+- CROC-004's offline harness remains under verification. Its twelve live provider trials still
+  require explicit authority before M0 can close.
 - Later core issues remain dependency-blocked until M0 evidence is green.
 
 ## Orchestration model

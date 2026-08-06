@@ -1,6 +1,6 @@
 # CROC-005 intent — Baseline hashline and role toolsets
 
-Status: ready
+Status: accepted locally
 
 Intent version: 1
 
@@ -76,6 +76,13 @@ upstream editing implementations and add no alternate editor or runtime.
 
 None. Runtime mapping of Croc roles belongs to the C1 execution work and must be decided in those
 issue intents.
+
+## Outcome
+
+Accepted locally on 2026-08-05 as commit `26cb7d4`. The deterministic native trace binds complete
+finalized tool definitions, compares identical pairwise source/mutation/edit intent, and records
+honest divergent retry behavior. The versioned role manifest remains policy-only and adds no
+runtime enforcement or dependency.
 
 ## Verification
 
