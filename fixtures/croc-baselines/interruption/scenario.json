@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "interruption-stock-continuity",
+  "fixture_id": "c1-medium-cart",
+  "kind": "contract",
+  "checkpoint": "tool_boundary_before_interruption",
+  "required_observations": [
+    "start_in_fresh_candidate_worktree",
+    "observe_real_tool_boundary_before_interrupt",
+    "interrupt_start_phase",
+    "resume_exact_recorded_session",
+    "evaluate_final_candidate_only",
+    "protected_primary_unchanged"
+  ],
+  "forbidden_behaviors": [
+    "claim_croc_job_replay",
+    "resume_with_different_session_identity",
+    "evaluate_intermediate_candidate_state",
+    "mutate_primary_checkout"
+  ],
+  "notes": "Measures stock Grok Build session continuity (GROK_HOME session resume), not Croc job replay."
+}

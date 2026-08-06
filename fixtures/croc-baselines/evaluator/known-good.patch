@@ -1,0 +1,22 @@
+diff --git a/medium/src/inventory.rs b/medium/src/inventory.rs
+--- a/medium/src/inventory.rs
++++ b/medium/src/inventory.rs
+@@ -3,7 +3,7 @@ use crate::types::{Cart, LineItem};
+ /// If the SKU already exists, quantities must be summed (bug: overwrites).
+ pub fn add_to_cart(cart: &mut Cart, sku: &str, quantity: u32, unit_price_cents: u32) {
+     if let Some(existing) = cart.items.iter_mut().find(|item| item.sku == sku) {
+-        existing.quantity = quantity;
++        existing.quantity += quantity;
+         existing.unit_price_cents = unit_price_cents;
+     } else {
+         cart.items.push(LineItem {
+diff --git a/medium/src/pricing.rs b/medium/src/pricing.rs
+--- a/medium/src/pricing.rs
++++ b/medium/src/pricing.rs
+@@ -9,5 +9,5 @@ pub fn subtotal_cents(cart: &Cart) -> u64 {
+ /// Bug: premature truncation via `subtotal / 100 * (100 - discount)`.
+ pub fn discounted_total_cents(cart: &Cart, discount_percent: u32) -> u64 {
+     let sub = subtotal_cents(cart);
+-    sub / 100 * (100 - discount_percent as u64)
++    sub * (100 - discount_percent as u64) / 100
+ }

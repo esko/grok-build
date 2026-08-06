@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "description": "predeclared live matrix; synthetic verification only; live provider trials deferred",
+  "live_gate": "deferred: requires explicit model, spend/time bounds, provider-call authorization",
+  "trials": [
+    {
+      "trial_id": "direct-small-1",
+      "fixture_id": "c1-small-release-branch",
+      "fixture_source": "fixtures/croc-evaluation/seed",
+      "configuration": "direct",
+      "repetition": 1
+    },
+    {
+      "trial_id": "direct-small-2",
+      "fixture_id": "c1-small-release-branch",
+      "fixture_source": "fixtures/croc-evaluation/seed",
+      "configuration": "direct",
+      "repetition": 2
+    },
+    {
+      "trial_id": "direct-small-3",
+      "fixture_id": "c1-small-release-branch",
+      "fixture_source": "fixtures/croc-evaluation/seed",
+      "configuration": "direct",
+      "repetition": 3
+    },
+    {
+      "trial_id": "direct-medium-1",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "direct",
+      "repetition": 1
+    },
+    {
+      "trial_id": "direct-medium-2",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "direct",
+      "repetition": 2
+    },
+    {
+      "trial_id": "direct-medium-3",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "direct",
+      "repetition": 3
+    },
+    {
+      "trial_id": "orchestrator-medium-1",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "orchestrator",
+      "repetition": 1
+    },
+    {
+      "trial_id": "orchestrator-medium-2",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "orchestrator",
+      "repetition": 2
+    },
+    {
+      "trial_id": "orchestrator-medium-3",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "orchestrator",
+      "repetition": 3
+    },
+    {
+      "trial_id": "interruption-direct-1",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "interruption",
+      "repetition": 1,
+      "phases": [
+        "start",
+        "resume"
+      ]
+    },
+    {
+      "trial_id": "interruption-direct-2",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "interruption",
+      "repetition": 2,
+      "phases": [
+        "start",
+        "resume"
+      ]
+    },
+    {
+      "trial_id": "interruption-direct-3",
+      "fixture_id": "c1-medium-cart",
+      "fixture_source": "fixtures/croc-baselines/medium",
+      "configuration": "interruption",
+      "repetition": 3,
+      "phases": [
+        "start",
+        "resume"
+      ]
+    }
+  ]
+}
