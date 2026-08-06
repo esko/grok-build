@@ -4,12 +4,23 @@
 //! directory; nothing here touches the real XDG directories or makes a
 //! network/provider call.
 
+mod approval_policy_tests;
 mod artifacts_tests;
+mod budget_tests;
 mod cli_commands_tests;
 mod coordinator_tools_tests;
+mod delivery_pr_tests;
+mod delivery_tests;
+mod evaluator_registry_tests;
 mod events_tests;
+mod executor_tests;
+mod findings_tests;
+mod observer_tests;
+mod reconciliation_tests;
+mod repair_loop_tests;
 mod service_tests;
 mod ship_report_tests;
+mod topology_tests;
 mod types_tests;
 
 use std::path::{Path, PathBuf};

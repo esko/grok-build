@@ -14,6 +14,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::artifacts::ArtifactError;
+use super::budget::BudgetError;
+use super::delivery::DeliveryError;
+use super::delivery_pr::PrDeliveryError;
+use super::executor::ExecutorError;
+use super::repair_loop::RepairError;
 use xai_grok_config::croc_project_registry::RegistryError;
 
 // Re-exported so the CLI and coordinator tools consume one surface. The
@@ -159,11 +164,71 @@ pub enum JobLifecycleError {
     #[error(transparent)]
     Artifact(#[from] ArtifactError),
 
+    /// Git delivery (CROC-060) failed; see [`DeliveryError`] for the typed
+    /// variants. The error is transparent so tools surface delivery failures
+    /// through the same lifecycle error channel.
+    #[error(transparent)]
+    Delivery(#[from] DeliveryError),
+
+    /// The repair loop (CROC-035) failed; see [`RepairError`] for the typed
+    /// variants (scope violations, invalid reruns, missing gate results).
+    #[error(transparent)]
+    Repair(#[from] RepairError),
+
+    /// The inherited delegation budget (CROC-038) is exhausted; the
+    /// operation fails closed instead of proceeding. See [`BudgetError`]
+    /// for the typed variants (token, cost, wall-clock, agent count).
+    #[error(transparent)]
+    Budget(#[from] BudgetError),
+
+    /// PR delivery (CROC-062) failed; see [`PrDeliveryError`] for the typed
+    /// variants (remote/gh failures, merge-policy blocks, no force-push).
+    /// The error is transparent so tools surface PR failures through the
+    /// same lifecycle error channel.
+    #[error(transparent)]
+    Pr(#[from] PrDeliveryError),
+
+    /// An execution primitive (CROC-033) failed; see [`ExecutorError`] for
+    /// the typed variants (spawn, timeout, repair-scope violations). The
+    /// error is transparent so tools surface execution failures through
+    /// the same lifecycle error channel.
+    #[error(transparent)]
+    Executor(#[from] ExecutorError),
+
     /// A job exists but its history carries no start metadata.
     #[error(
         "job {job_id} has no start metadata; expected a JobStarted event carrying name and intent"
     )]
     MissingStartMetadata { job_id: JobId },
+
+    /// A job cannot complete from its current state: only a Running job
+    /// completes (or an idempotent retry of an already-succeeded job).
+    #[error(
+        "job {job_id} cannot complete from state {state:?}; only a running job may complete (or an idempotent retry of a succeeded job)"
+    )]
+    InvalidCompletionState { job_id: JobId, state: JobState },
+
+    /// The job is succeeded but carries no ship report artifact; CROC-024
+    /// requires every completed job to carry a versioned ship report.
+    #[error(
+        "job {job_id} is succeeded but has no ship report artifact; every completed job must carry a versioned ship report"
+    )]
+    MissingShipReport { job_id: JobId },
+
+    /// The CROC-036 approval policy requires human approval before this
+    /// job completes (high-risk project, blocker or ask_user findings, or
+    /// a failed gate), and no `approval.json` artifact has been recorded.
+    /// The job stays Running and no ship report is published.
+    #[error("job {job_id} requires human approval before completion: {reasons}")]
+    ApprovalRequired { job_id: JobId, reasons: String },
+
+    /// The job exists but carries no `work_packet.json` artifact; CROC-032
+    /// topology planning requires the CROC-030 handoff record. A missing
+    /// packet fails closed — no silent default topology.
+    #[error(
+        "job {job_id} has no work_packet artifact; topology planning requires the CROC-030 work packet"
+    )]
+    MissingWorkPacket { job_id: JobId },
 
     /// Serialization failed while rendering a domain value.
     #[error("serialization error: {0}")]
