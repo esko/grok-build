@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "generator": "xai-grok-docs-gen",
+  "project_registry": {
+    "description": "croc projects — CROC-020 project registry (gated by croc.jobs_core)",
+    "commands": [
+      {
+        "name": "add",
+        "description": "Register a local Git project (id, path, --default-branch, --risk)",
+        "required_params": [
+          "id",
+          "path"
+        ]
+      },
+      {
+        "name": "list",
+        "description": "List registered projects",
+        "required_params": []
+      },
+      {
+        "name": "show",
+        "description": "Show one project with effective repository defaults",
+        "required_params": [
+          "id"
+        ]
+      },
+      {
+        "name": "validate",
+        "description": "Validate one project, the current repository, or --all",
+        "required_params": []
+      }
+    ]
+  },
+  "job_lifecycle": {
+    "description": "croc job — CROC-022 job lifecycle (gated by croc.jobs_core; steer/approve are coordinator tools)",
+    "commands": [
+      {
+        "name": "start",
+        "description": "Create and start a Croc job (name, intent, parameters)",
+        "required_params": [
+          "name",
+          "intent",
+          "parameters"
+        ]
+      },
+      {
+        "name": "show",
+        "description": "Show a job's materialized state and lifecycle views",
+        "required_params": [
+          "job_id"
+        ]
+      },
+      {
+        "name": "pause",
+        "description": "Pause a running job",
+        "required_params": [
+          "job_id",
+          "reason"
+        ]
+      },
+      {
+        "name": "resume",
+        "description": "Resume a paused job",
+        "required_params": [
+          "job_id"
+        ]
+      },
+      {
+        "name": "cancel",
+        "description": "Cancel a job from any non-terminal state",
+        "required_params": [
+          "job_id",
+          "reason"
+        ]
+      },
+      {
+        "name": "artifacts",
+        "description": "List a job's artifacts (optional --kind filter)",
+        "required_params": [
+          "job_id",
+          "kind"
+        ]
+      },
+      {
+        "name": "list",
+        "description": "List all jobs with current state",
+        "required_params": []
+      },
+      {
+        "name": "steer",
+        "description": "Record a coordinator steer instruction durably (coordinator tool)",
+        "required_params": [
+          "job_id",
+          "instruction"
+        ]
+      },
+      {
+        "name": "approve",
+        "description": "Record an approval artifact for a job (coordinator tool)",
+        "required_params": [
+          "job_id",
+          "approver"
+        ]
+      }
+    ]
+  }
+}
