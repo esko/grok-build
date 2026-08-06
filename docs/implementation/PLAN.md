@@ -10,7 +10,11 @@
 
 ## Execution contract
 
-Work continuously through the dependency-ordered ready backlog. Before each issue, inspect upstream behavior, read the applicable ADRs/specifications, maintain a versioned intent artifact, and define deterministic verification. Accept a candidate only after inspecting its diff and verification evidence. Integrate accepted work as local commits on `croc/integration`.
+Work continuously through the dependency-ordered ready backlog without pausing for routine user
+confirmation. Before each issue, inspect upstream behavior, read the applicable ADRs/specifications,
+maintain a versioned intent artifact, and define deterministic verification. Accept a candidate only
+after inspecting its diff and verification evidence. Integrate accepted work as local commits on
+`croc/integration`; ask the user only at the explicit human escalation boundary.
 
 Delegated implementation is restricted to Codex-native `gpt-5.6-terra` agents at high effort, with at most two independent writers and one read-only reviewer. Writers receive isolated worktrees and non-overlapping mutable scopes. No other model or reasoning effort is silently substituted.
 

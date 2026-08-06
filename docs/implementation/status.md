@@ -1,6 +1,6 @@
 # Croc delivery status
 
-Updated: 2026-08-05
+Updated: 2026-08-06
 
 ## Repository
 
@@ -28,9 +28,24 @@ Updated: 2026-08-05
 - CROC-005 is accepted locally. Its deterministic native trace measures complete finalized tool
   definitions and fair standard-versus-hashline cases; its versioned Croc role-tool policy is
   explicitly data-only and not runtime-enforced.
-- CROC-004's offline harness remains under verification. Its twelve live provider trials still
-  require explicit authority before M0 can close.
+- CROC-004's offline harness is under active verification. Phase A shared-trace relabel protection
+  now passes seven canaries (status 0); the full Slice D/offline validator run is still pending.
+  The writer worktree is `/home/esko/.local/share/croc/worktrees/CROC-004` and remains uncommitted.
+  Remove the known untracked `croc-test-marker` before accepting the candidate.
+- CROC-004's twelve live provider trials still require explicit authority before M0 can close; no
+  provider call has been made.
+- The reviewed fork/design donor map was recorded in local commit `3264b22`. Its read-only review
+  found one documentation repair still required before treating CROC-010 as complete: every donor
+  row needs an explicit downstream issue mapping, and the Open Grok row must name the live model
+  catalog and usage/quota transplant scope.
 - Later core issues remain dependency-blocked until M0 evidence is green.
+
+## Resume pointer
+
+Continue CROC-004 from the isolated writer worktree. Poll the Phase A rerun, run the complete
+offline verification and neutral review, repair only evidence-backed failures, then commit and
+integrate. After CROC-004 is accepted, dispatch the next ready issue without waiting for routine
+confirmation; escalate only at the human boundary in `croc-project-plan-final/AGENTS.md`.
 
 ## Orchestration model
 
