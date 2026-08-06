@@ -64,3 +64,10 @@ Use **Croc** for the product, `croc` CLI, Croc-owned state, branches, events, an
 ## Issue readiness
 
 The full backlog is a capability map. Implement only issues marked ready for the current milestone or explicitly selected by the coordinator. The initial executable sequence is `croc-project-plan-final/docs/05-delivery/issues/implementation-ready-core-slice.md`. Do not begin experimental population/UI work to unblock core delivery.
+
+## Maintaining this file
+
+Keep this file for knowledge useful to almost every future agent session in this project.
+Do not repeat what the codebase already shows; point to the authoritative file or command instead.
+Prefer rewriting or pruning existing entries over appending new ones.
+When updating this file, preserve this bar for all agents and keep entries concise.
