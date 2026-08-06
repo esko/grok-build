@@ -29,9 +29,15 @@ Updated: 2026-08-06
   definitions and fair standard-versus-hashline cases; its versioned Croc role-tool policy is
   explicitly data-only and not runtime-enforced.
 - CROC-004's offline harness is under active verification. Phase A shared-trace relabel protection
-  now passes seven canaries (status 0); the full Slice D/offline validator run is still pending.
-  The writer worktree is `/home/esko/.local/share/croc/worktrees/CROC-004` and remains uncommitted.
-  Remove the known untracked `croc-test-marker` before accepting the candidate.
+  now passes eight canaries (status 0); a fresh clean-environment full Slice D/offline validator
+  run is still pending. The writer worktree is `/home/esko/.local/share/croc/worktrees/CROC-004`
+  and remains uncommitted. Earlier status-78 and missing-PATH runs are retained as failed evidence;
+  no provider call has been made.
+- CROC-020's project-registry candidate is under neutral review in
+  `/home/esko/.local/share/croc/worktrees/CROC-020` and remains uncommitted. Its focused registry,
+  gate, full configuration, formatting, and diff checks are green; the broad pager build reaches
+  the unchanged upstream `sqlite-vec`/musl C-build failure before Croc Rust compilation. The
+  candidate must still pass neutral diff review and receive a fresh local commit before integration.
 - CROC-004's twelve live provider trials still require explicit authority before M0 can close; no
   provider call has been made.
 - The reviewed fork/design donor map was recorded in local commits `3264b22` and `3f03d0e`. Its
@@ -41,10 +47,12 @@ Updated: 2026-08-06
 
 ## Resume pointer
 
-Continue CROC-004 from the isolated writer worktree. Poll the Phase A rerun, run the complete
-offline verification and neutral review, repair only evidence-backed failures, then commit and
-integrate. After CROC-004 is accepted, dispatch the next ready issue without waiting for routine
-confirmation; escalate only at the human boundary in `croc-project-plan-final/AGENTS.md`.
+Poll both isolated candidate worktrees. For CROC-004, require the fresh clean-environment full
+offline verification and neutral review before committing. For CROC-020, inspect the complete diff,
+preserve the recorded `sqlite-vec`/musl limitation, and require neutral review plus focused evidence
+before committing. Cherry-pick only accepted local commits onto `croc/integration`; then dispatch
+the next ready issue without waiting for routine confirmation. Escalate only at the human boundary
+in `croc-project-plan-final/AGENTS.md`.
 
 ## Orchestration model
 
