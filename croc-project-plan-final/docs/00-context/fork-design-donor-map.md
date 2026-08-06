@@ -14,14 +14,14 @@ requirement.
 
 ## Reviewed forks
 
-| Repository | Snapshot reviewed | Reusable idea | Explicit exclusion |
-|---|---|---|---|
-| [mweinbach/open-grok](https://github.com/mweinbach/open-grok) | selected donor revision recorded by CROC-011 | Codex OAuth, Responses continuity, Code Mode, compaction, search, and usage | branding, updater/state layout, unrelated providers, second orchestrator |
-| [DeveshParagiri/forge](https://github.com/DeveshParagiri/forge) | `b3601a5670573598c4a90ebd4945c0f567b34edf` | provider-neutral external-harness boundary, CLI invocation, stream/event normalization, session IDs, usage, cancellation, additive fork modules | duplicate native Codex path, broad UI rewrite, adaptive memory as a prerequisite |
-| [jasonkneen/agent-tui](https://github.com/jasonkneen/agent-tui) | `15b8e705eb40b75cfd6c53225d80cd043b6c437f` | optional long-lived runtime/app-server shape and warm-pool measurements | replacing the Grok runtime or adopting its product skin |
-| [Shawn5cents/grok-build-legion-edition](https://github.com/Shawn5cents/grok-build-legion-edition) | `41c47311a3c9974e7a6ebe19568ecde38911f6d7` | bounded repair/recheck, heterogeneous role profiles, provider discovery and fallback observations | fixed global DAG, gateway-first control plane, Python orchestration suite, unbounded widening |
-| [DaviRain-Su/hyper-grok-build](https://github.com/DaviRain-Su/hyper-grok-build) | `74b427aafb470ed3365967fe11299ca7eb482217` | provider implementation comparisons, ACP/headless compatibility, release and packaging checks | wide directory reorganization, desktop product surface, broad default provider set |
-| [Dwsy/grok-pi](https://github.com/Dwsy/grok-pi) | `8b22ee992c4c3cde2cbe138870e852e9f9bbd5eb` | evidence that the native TUI can project another runtime's events | replacing Grok's agent core or importing Pi/OMP runtime architecture |
+| Repository | Snapshot reviewed | Downstream issue(s) | Reusable idea | Explicit exclusion |
+|---|---|---|---|---|
+| [mweinbach/open-grok](https://github.com/mweinbach/open-grok) | selected donor revision recorded by CROC-011 | CROC-011–014 | Codex OAuth, live model catalog, Responses continuity, Code Mode, compaction, hosted search, and usage/quota | branding, updater/state layout, unrelated providers, second orchestrator |
+| [DeveshParagiri/forge](https://github.com/DeveshParagiri/forge) | `b3601a5670573598c4a90ebd4945c0f567b34edf` | CROC-072 (optional adapter reference) | provider-neutral external-harness boundary, CLI invocation, stream/event normalization, session IDs, usage, cancellation, additive fork modules | duplicate native Codex path, broad UI rewrite, adaptive memory as a prerequisite |
+| [jasonkneen/agent-tui](https://github.com/jasonkneen/agent-tui) | `15b8e705eb40b75cfd6c53225d80cd043b6c437f` | CROC-072 (optional runtime reference) | optional long-lived runtime/app-server shape and warm-pool measurements | replacing the Grok runtime or adopting its product skin |
+| [Shawn5cents/grok-build-legion-edition](https://github.com/Shawn5cents/grok-build-legion-edition) | `41c47311a3c9974e7a6ebe19568ecde38911f6d7` | CROC-015–017 (measured ideas only) | bounded repair/recheck, heterogeneous role profiles, provider discovery and fallback observations | fixed global DAG, gateway-first control plane, Python orchestration suite, unbounded widening |
+| [DaviRain-Su/hyper-grok-build](https://github.com/DaviRain-Su/hyper-grok-build) | `74b427aafb470ed3365967fe11299ca7eb482217` | CROC-012–015; CROC-080/081/084/085 (comparisons only) | provider implementation comparisons, ACP/headless compatibility, release and packaging checks | wide directory reorganization, desktop product surface, broad default provider set |
+| [Dwsy/grok-pi](https://github.com/Dwsy/grok-pi) | `8b22ee992c4c3cde2cbe138870e852e9f9bbd5eb` | CROC-072 (projection reference) | evidence that the native TUI can project another runtime's events | replacing Grok's agent core or importing Pi/OMP runtime architecture |
 
 ## Product decisions retained from the review
 

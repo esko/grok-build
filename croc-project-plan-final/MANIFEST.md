@@ -7,7 +7,7 @@ Generated: 2026-08-06
 - Package directory: `croc-project-plan-final`
 - Content files excluding this manifest: **113**
 - Markdown documents excluding this manifest: **113**
-- Approximate Markdown word count excluding this manifest: **28,931**
+- Approximate Markdown word count excluding this manifest: **28,964**
 
 The table excludes `MANIFEST.md` so its own hash and counts do not become circular.
 
@@ -20,7 +20,7 @@ The table excludes `MANIFEST.md` so its own hash and counts do not become circul
 | `README.md` | 620 | `cb48cb5d079d` |
 | `REMEDIATION_REPORT.md` | 142 | `513f35e3f3cc` |
 | `docs/00-context/open-grok-donor-map.md` | 514 | `d024336603c6` |
-| `docs/00-context/fork-design-donor-map.md` | 497 | `6608deaa3163` |
+| `docs/00-context/fork-design-donor-map.md` | 530 | `c62dfd0e19ab` |
 | `docs/00-context/research-lessons.md` | 465 | `90ae8e05ec3a` |
 | `docs/00-context/upstream-baseline.md` | 327 | `e85db9ef144b` |
 | `docs/01-product/principles.md` | 271 | `3e203b001e92` |
