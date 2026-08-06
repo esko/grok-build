@@ -1,10 +1,10 @@
 # CROC-004 intent — Capture baseline runs
 
-Status: ready for offline implementation; live evidence requires explicit authority
+Status: offline harness verified on Darwin 1.94.0; live evidence deferred pending explicit authority
 
 Intent version: 1
 
-Updated: 2026-08-05
+Updated: 2026-08-06
 
 ## Objective
 
