@@ -15,6 +15,7 @@
 
 pub mod campaigns;
 pub mod config_override;
+pub mod croc_job_store;
 pub mod croc_project_registry;
 pub mod fs_atomic;
 pub mod global_hook_sources;

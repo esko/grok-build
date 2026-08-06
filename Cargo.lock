@@ -13375,6 +13375,7 @@ dependencies = [
  "toml",
  "tracing",
  "urlencoding",
+ "uuid",
  "which",
  "xai-grok-version",
  "xai-tty-utils",
