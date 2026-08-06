@@ -13407,6 +13407,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "xai-grok-docs-gen"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "xai-grok-config",
+]
+
+[[package]]
 name = "xai-grok-env"
 version = "0.1.0"
 dependencies = [

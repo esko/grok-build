@@ -1,0 +1,59 @@
+{
+  "fields": [
+    {
+      "description": "Stable identity; unique across registry; immutable via add",
+      "name": "id",
+      "type": "ProjectId"
+    },
+    {
+      "description": "Canonical non-bare Git worktree root; unique; spaces allowed; descendant resolves to worktree root",
+      "name": "path",
+      "type": "PathBuf"
+    },
+    {
+      "description": "Valid branch name; discoverable from HEAD or fallback to main",
+      "name": "default_branch",
+      "type": "string"
+    },
+    {
+      "default": "medium",
+      "name": "risk",
+      "type": "ProjectRisk",
+      "values": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "description": "Exact argv arrays; TOML string convenience via shlex on read; never implicit shell",
+      "name": "commands",
+      "type": "BTreeMap<string, CommandArgv>"
+    },
+    {
+      "fields": [
+        "auto_merge: bool (default false)",
+        "max_parallel_writers: u16 (default 1)",
+        "allow_network: bool (default false)"
+      ],
+      "name": "policy",
+      "type": "InitialProjectPolicy"
+    }
+  ],
+  "gate": {
+    "default": false,
+    "enforcement": "Every croc projects/job command fails closed when disabled",
+    "key": "croc.jobs_core",
+    "precedence": "project .croc/config.toml overrides user $XDG_CONFIG_HOME/croc/config.toml overrides built-in",
+    "type": "bool"
+  },
+  "generator": "xai-grok-docs-gen",
+  "project_id_pattern": "[a-z0-9][a-z0-9._-]{0,62}",
+  "registry_file": "$XDG_CONFIG_HOME/croc/projects.toml (or $HOME/.config/croc/projects.toml)",
+  "repository_defaults": {
+    "file": ".croc/project.toml",
+    "rules": "May add missing command defaults and only narrow policy (booleans AND, writers min); cannot change id/path/branch/risk; deny_unknown_fields",
+    "schema_version": 1
+  },
+  "schema_version": 1
+}

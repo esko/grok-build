@@ -1,0 +1,91 @@
+{
+  "event_fields": [
+    {
+      "description": "Must be JOB_EVENT_SCHEMA_VERSION (1)",
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "description": "Job identity",
+      "name": "job_id",
+      "type": "JobId (uuid v7)"
+    },
+    {
+      "description": "Monotonic from 1, gap-free",
+      "name": "sequence",
+      "type": "u64"
+    },
+    {
+      "description": "Millis since Unix epoch",
+      "name": "recorded_at_ms",
+      "type": "u64"
+    },
+    {
+      "description": "One of the 8 variants above (snake_case serde)",
+      "name": "event_type",
+      "type": "JobEventType"
+    },
+    {
+      "description": "kind: coordinator|worker|user|system; id: 1..128 chars",
+      "name": "actor",
+      "type": "Actor { kind, id }"
+    },
+    {
+      "description": "1..256 chars; duplicate returns AlreadyApplied without second write",
+      "name": "idempotency_key",
+      "type": "string"
+    },
+    {
+      "description": "Fencing token; stale epoch rejected",
+      "name": "owner_epoch",
+      "type": "u64"
+    },
+    {
+      "description": "Typed per event_type; credential-shaped keys rejected",
+      "name": "payload",
+      "type": "Map<string, Value>"
+    },
+    {
+      "description": "Flattened unknown top-level fields preserved for forward reader",
+      "name": "unknown",
+      "type": "BTreeMap<string, Value>"
+    }
+  ],
+  "event_types": [
+    {
+      "description": "JobCreated — initial durable acceptance",
+      "name": "job_created"
+    },
+    {
+      "description": "OwnershipAcquired — fencing epoch bump",
+      "name": "ownership_acquired"
+    },
+    {
+      "description": "JobStarted — carries name/intent/parameters",
+      "name": "job_started"
+    },
+    {
+      "description": "JobPaused — reason in payload",
+      "name": "job_paused"
+    },
+    {
+      "description": "JobResumed — empty payload",
+      "name": "job_resumed"
+    },
+    {
+      "description": "JobCancelled — reason in payload",
+      "name": "job_cancelled"
+    },
+    {
+      "description": "JobSucceeded — result_summary",
+      "name": "job_succeeded"
+    },
+    {
+      "description": "JobFailed — error + optional exit_code",
+      "name": "job_failed"
+    }
+  ],
+  "generator": "xai-grok-docs-gen",
+  "job_event_schema_version": 1,
+  "schema_version": 1
+}

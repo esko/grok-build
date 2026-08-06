@@ -1,0 +1,48 @@
+{
+  "artifact": "ship_report.md",
+  "fields": [
+    {
+      "description": "Must be 1",
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "description": "What the job accomplished",
+      "name": "outcome",
+      "type": "string"
+    },
+    {
+      "description": "What changed and what did not",
+      "name": "behavior_change",
+      "type": "string"
+    },
+    {
+      "description": "How the job proved its claims",
+      "name": "verification",
+      "type": "string"
+    },
+    {
+      "description": "What remains uncertain or risky",
+      "name": "risk",
+      "type": "string"
+    },
+    {
+      "description": "Defects found and repaired",
+      "name": "findings",
+      "type": "string"
+    },
+    {
+      "description": "What remains open",
+      "name": "unresolved_items",
+      "type": "string"
+    },
+    {
+      "description": "Where the delivered work lives",
+      "name": "delivery_pointer",
+      "type": "string"
+    }
+  ],
+  "generator": "xai-grok-docs-gen",
+  "render": "render_markdown() emits 7 seam sections plus Report schema version header; deny_unknown_fields",
+  "schema_version": 1
+}

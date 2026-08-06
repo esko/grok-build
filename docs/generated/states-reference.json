@@ -1,0 +1,37 @@
+{
+  "generator": "xai-grok-docs-gen",
+  "job_state_schema_version": 1,
+  "schema_version": 1,
+  "states": [
+    {
+      "description": "Created — job accepted, not yet running",
+      "name": "created",
+      "terminal": false
+    },
+    {
+      "description": "Running — active execution",
+      "name": "running",
+      "terminal": false
+    },
+    {
+      "description": "Paused — durable but suspended",
+      "name": "paused",
+      "terminal": false
+    },
+    {
+      "description": "Cancelled — terminal",
+      "name": "cancelled",
+      "terminal": true
+    },
+    {
+      "description": "Succeeded — terminal",
+      "name": "succeeded",
+      "terminal": true
+    },
+    {
+      "description": "Failed — terminal",
+      "name": "failed",
+      "terminal": true
+    }
+  ]
+}

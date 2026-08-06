@@ -1,0 +1,52 @@
+{
+  "fields": [
+    {
+      "description": "Must be 1",
+      "name": "schema_version",
+      "type": "u32"
+    },
+    {
+      "description": "Non-empty — what the worker must achieve",
+      "name": "objective",
+      "type": "string"
+    },
+    {
+      "description": "At least one non-empty criterion",
+      "name": "acceptance_criteria",
+      "type": "string[]"
+    },
+    {
+      "description": "Invariants the worker must respect",
+      "name": "constraints",
+      "type": "string[]"
+    },
+    {
+      "description": "Explicit non-goals",
+      "name": "exclusions",
+      "type": "string[]"
+    },
+    {
+      "description": "Coordinator decisions (question/choice/rationale)",
+      "name": "decisions",
+      "type": "Decision[]"
+    },
+    {
+      "description": "low | medium | high",
+      "name": "risk",
+      "type": "RiskLevel"
+    },
+    {
+      "description": "At least one verification step",
+      "name": "verification",
+      "type": "string[]"
+    },
+    {
+      "description": "max_tool_calls, max_wall_clock_secs > 0",
+      "name": "budgets",
+      "type": "Budgets"
+    }
+  ],
+  "generator": "xai-grok-docs-gen",
+  "schema_version": 1,
+  "validation": "objective non-empty; acceptance_criteria >=1 non-empty; verification >=1 non-empty; decisions: question/choice/rationale non-empty; budgets max_* >0; deny_unknown_fields; unsupported schema_version fails closed"
+}

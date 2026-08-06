@@ -1,0 +1,20 @@
+{
+  "files": [
+    "cli-reference.json",
+    "cli-reference.md",
+    "config-reference.json",
+    "config-reference.md",
+    "events-reference.json",
+    "events-reference.md",
+    "states-reference.json",
+    "states-reference.md",
+    "schemas/ship-report-v1.json",
+    "schemas/ship-report-v1.md",
+    "schemas/work-packet-v1.json",
+    "schemas/work-packet-v1.md",
+    "tutorial.md",
+    "README.md"
+  ],
+  "generator": "xai-grok-docs-gen",
+  "schema_version": 1
+}
