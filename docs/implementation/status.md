@@ -38,6 +38,9 @@ Updated: 2026-08-06
   gate, full configuration, formatting, and diff checks are green; the broad pager build reaches
   the unchanged upstream `sqlite-vec`/musl C-build failure before Croc Rust compilation. The
   candidate must still pass neutral diff review and receive a fresh local commit before integration.
+- An external Antigravity writer is taking CROC-022. Its mutable scope and isolated worktree are
+  managed outside this Codex team; the coordinator retains sole ownership of reviewing and
+  cherry-picking any accepted local commit onto `croc/integration`.
 - CROC-004's twelve live provider trials still require explicit authority before M0 can close; no
   provider call has been made.
 - The reviewed fork/design donor map was recorded in local commits `3264b22` and `3f03d0e`. Its
@@ -58,13 +61,24 @@ in `croc-project-plan-final/AGENTS.md`.
 
 The delegated-worker contract was amended on 2026-08-05 to use `gpt-5.6-terra` at high effort. That model and effort are exposed in the current session; delegated work is no longer blocked by model availability.
 
-Amended again on 2026-08-06 by explicit user authorization. Three writers now run concurrently:
+Amended again on 2026-08-06 by explicit user authorization. Four writers now run concurrently:
 
 - Codex writer on CROC-004, mutable scope `fixtures/croc-baselines/` and `docs/implementation/issues/CROC-004/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-004`.
 - Codex writer on CROC-020, mutable scope the project-registry/pager/shell files listed in its candidate and `docs/implementation/issues/CROC-020/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-020`.
 - Claude writer on CROC-021, mutable scope the new job-store module inside `crates/codegen/xai-grok-config/` and `docs/implementation/issues/CROC-021/`, worktree `/home/esko/.local/share/croc/worktrees/CROC-021`.
+- Antigravity writer on CROC-022, mutable scope and worktree not yet declared to the other writers.
 
 CROC-021 deliberately does not touch `crates/codegen/xai-grok-shell/src/croc/mod.rs`; that file has a single owner in the CROC-020 candidate, and the job-store re-export is deferred to the commit that lands second. The Codex coordinator retains sole ownership of cherry-picking accepted candidates onto `croc/integration`.
+
+### Open coordination risk on CROC-022
+
+CROC-022 was dispatched while both of its declared dependencies are still uncommitted candidates. Three concrete hazards follow, and none of them are resolved yet:
+
+- **Unstable API surface.** CROC-022 consumes the CROC-021 job store, whose Rust API is still being written and has not been reviewed or accepted. Any CROC-022 code compiled against a guessed signature will need rework.
+- **Scope collision with CROC-020, not CROC-021.** The `croc job ...` command surface lands in `crates/codegen/xai-grok-pager/src/app/cli.rs`, `crates/codegen/xai-grok-pager-bin/`, and the Croc shell module — exactly the files the CROC-020 candidate already modifies. Two writers editing that command surface concurrently is the collision AGENTS.md's one-writer-per-mutable-artifact rule exists to prevent.
+- **Gate ownership.** `croc.jobs_core` is defined by the CROC-020 candidate. CROC-022 must gate its commands on it rather than introducing a second gate.
+
+Recommended sequencing: hold CROC-022's command-surface edits until CROC-020 is accepted and CROC-021's API is published, or restrict CROC-022's initial mutable scope to files no other writer owns.
 
 ## Deferred external actions
 
