@@ -21,6 +21,8 @@ use xai_grok_config::croc_job_store::Actor;
 use xai_grok_config::croc_work_packet::WorkPacket;
 use xai_grok_config::fs_atomic::write_atomically;
 
+use super::delivery::DeliveryReceipt;
+use super::delivery_pr::PrReceipt;
 use super::ship_report::ShipReport;
 use super::types::now_ms;
 
@@ -28,7 +30,9 @@ use super::types::now_ms;
 pub const ARTIFACTS_DIR_NAME: &str = "artifacts";
 
 /// Canonical artifact kinds. File names are stable so the CLI, tools, and
-/// future consumers (CROC-024, CROC-034) address artifacts by one name.
+/// consumers (CROC-024, CROC-034) address artifacts by one name. The
+/// finding and gate-result schemas are owned by CROC-034
+/// ([`super::findings`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ArtifactKind {
@@ -39,10 +43,22 @@ pub enum ArtifactKind {
     Finding,
     Approval,
     ShipReport,
+    GateResult,
+    /// CROC-060: the durable git delivery receipt (`git_receipt.json`).
+    DeliveryReceipt,
+    /// CROC-062: the durable PR receipt (`pr_receipt.json`), the
+    /// idempotency marker for PR create/update and merge.
+    PrReceipt,
+    /// CROC-066: the job's per-evaluator calibration state
+    /// (`calibration.json`, a `Vec<EvaluatorCalibration>`).
+    Calibration,
+    /// CROC-066: the job's fixed selection protocol (`selection_protocol.json`,
+    /// recorded before any evaluation results are observed).
+    SelectionProtocol,
 }
 
 impl ArtifactKind {
-    pub const ALL: [ArtifactKind; 7] = [
+    pub const ALL: [ArtifactKind; 12] = [
         ArtifactKind::Intent,
         ArtifactKind::WorkPacket,
         ArtifactKind::Diff,
@@ -50,6 +66,11 @@ impl ArtifactKind {
         ArtifactKind::Finding,
         ArtifactKind::Approval,
         ArtifactKind::ShipReport,
+        ArtifactKind::GateResult,
+        ArtifactKind::DeliveryReceipt,
+        ArtifactKind::PrReceipt,
+        ArtifactKind::Calibration,
+        ArtifactKind::SelectionProtocol,
     ];
 
     /// Canonical file name inside the artifacts directory.
@@ -62,6 +83,11 @@ impl ArtifactKind {
             ArtifactKind::Finding => "finding.json",
             ArtifactKind::Approval => "approval.json",
             ArtifactKind::ShipReport => "ship_report.md",
+            ArtifactKind::GateResult => "gate_result.json",
+            ArtifactKind::DeliveryReceipt => "git_receipt.json",
+            ArtifactKind::PrReceipt => "pr_receipt.json",
+            ArtifactKind::Calibration => "calibration.json",
+            ArtifactKind::SelectionProtocol => "selection_protocol.json",
         }
     }
 
@@ -76,6 +102,11 @@ impl ArtifactKind {
             "finding" | "finding.json" => Ok(ArtifactKind::Finding),
             "approval" | "approval.json" => Ok(ArtifactKind::Approval),
             "ship_report" | "ship_report.md" => Ok(ArtifactKind::ShipReport),
+            "gate_result" | "gate_result.json" => Ok(ArtifactKind::GateResult),
+            "delivery_receipt" | "git_receipt" | "git_receipt.json" => Ok(ArtifactKind::DeliveryReceipt),
+            "pr_receipt" | "pr_receipt.json" => Ok(ArtifactKind::PrReceipt),
+            "calibration" | "calibration.json" => Ok(ArtifactKind::Calibration),
+            "selection_protocol" | "selection_protocol.json" => Ok(ArtifactKind::SelectionProtocol),
             _ => Err(ArtifactError::UnknownKind(value.to_string())),
         }
     }
@@ -164,35 +195,10 @@ impl TestEvidence {
     }
 }
 
-/// A typed finding. CROC-034 owns the final finding/gate schema; this is
-/// the durable artifact shape CROC-022 exposes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Finding {
-    pub id: String,
-    pub category: String,
-    pub severity: String,
-    pub description: String,
-    pub status: String,
-}
-
-impl Finding {
-    pub fn validate(&self) -> Result<(), ArtifactError> {
-        for (field, value) in [
-            ("id", &self.id),
-            ("category", &self.category),
-            ("severity", &self.severity),
-            ("description", &self.description),
-            ("status", &self.status),
-        ] {
-            if value.trim().is_empty() {
-                return Err(ArtifactError::Invalid(format!(
-                    "finding {field} must not be empty"
-                )));
-            }
-        }
-        Ok(())
-    }
-}
+/// The typed finding schema is owned by CROC-034 and lives in
+/// [`super::findings`]; re-exported here so the artifact surface stays one
+/// import path (`Finding` was the CROC-022 string-fields stub).
+pub use super::findings::{Finding, GateResult};
 
 /// A durable approval record for a job.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -231,6 +237,9 @@ pub enum JobArtifact {
     Finding(Finding),
     Approval(Approval),
     ShipReport(ShipReport),
+    GateResult(GateResult),
+    DeliveryReceipt(DeliveryReceipt),
+    PrReceipt(PrReceipt),
 }
 
 impl JobArtifact {
@@ -243,6 +252,9 @@ impl JobArtifact {
             JobArtifact::Finding(_) => ArtifactKind::Finding,
             JobArtifact::Approval(_) => ArtifactKind::Approval,
             JobArtifact::ShipReport(_) => ArtifactKind::ShipReport,
+            JobArtifact::GateResult(_) => ArtifactKind::GateResult,
+            JobArtifact::DeliveryReceipt(_) => ArtifactKind::DeliveryReceipt,
+            JobArtifact::PrReceipt(_) => ArtifactKind::PrReceipt,
         }
     }
 }

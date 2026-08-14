@@ -1,14 +1,18 @@
-//! CLI command stubs for `croc job ...` (CROC-022). The clap wiring for the
-//! command surface lives in the pager (owned by CROC-020); this module is
-//! the domain command schema and handler the CLI and the coordinator tools
-//! build on. Every stub reads the same materialized state through
-//! [`JobLifecycleService`] and enforces the `croc.jobs_core` gate.
+//! CLI command stubs for `croc job ...` and `croc migrate ...` (CROC-022 and
+//! CROC-082). The clap wiring for the command surface lives in the pager
+//! (owned by CROC-020); this module is the domain command schema and handler
+//! the CLI and the coordinator tools build on. Every `croc job ...` stub
+//! reads the same materialized state through [`JobLifecycleService`] and
+//! enforces the `croc.jobs_core` gate; the `croc migrate ...` stubs are an
+//! operator maintenance surface (like setup/diagnostics) and operate on the
+//! data directory directly.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use xai_grok_config::croc_job_store::{Actor, ActorKind, JobId};
+use xai_grok_config::croc_job_store::{Actor, ActorKind, CrocJobPaths, JobId};
 
 use super::artifacts::ArtifactKind;
+use super::migration::{MIGRATIONS, MigrationError, apply_migrations, inspect_migrations};
 use super::service::{JobLifecycleService, LifecycleView};
 use super::types::{JobLifecycleError, now_ms, state_name};
 
@@ -42,6 +46,17 @@ pub enum CrocJobSubcommand {
         kind: Option<ArtifactKind>,
     },
     List,
+}
+
+/// One `croc migrate ...` subcommand (CROC-082): the operator surface for
+/// evolving the durable state schema.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "command", rename_all = "snake_case")]
+pub enum CrocMigrateSubcommand {
+    /// Report the schema version, pending migrations, and state integrity.
+    Inspect,
+    /// Apply pending migrations with backups and rollback markers.
+    Apply,
 }
 
 /// The CLI-facing result of one subcommand.
@@ -158,6 +173,57 @@ pub fn handle_cli_subcommand_with(
                 format!("{} job(s)", jobs.len()),
                 None,
                 json!({ "jobs": jobs }),
+            ))
+        }
+    }
+}
+
+/// Handles a `croc migrate ...` subcommand using environment-resolved paths.
+/// Unlike the `croc job ...` stubs this is not gated on `croc.jobs_core`:
+/// migrations must run even on a machine where the gate is disabled (that is
+/// exactly when operators upgrade croc).
+pub fn handle_migrate_subcommand(
+    cmd: CrocMigrateSubcommand,
+) -> Result<CliCommandResult, MigrationError> {
+    let data = CrocJobPaths::from_env()?;
+    handle_migrate_subcommand_with(&data, cmd)
+}
+
+/// Handles a `croc migrate ...` subcommand against an explicit data
+/// directory (tests and embedders).
+pub fn handle_migrate_subcommand_with(
+    data: &CrocJobPaths,
+    cmd: CrocMigrateSubcommand,
+) -> Result<CliCommandResult, MigrationError> {
+    match cmd {
+        CrocMigrateSubcommand::Inspect => {
+            let plan = inspect_migrations(data, MIGRATIONS)?;
+            Ok(CliCommandResult::ok(
+                format!(
+                    "schema version {}; {} pending migration(s); integrity {}",
+                    plan.current_version,
+                    plan.pending.len(),
+                    if plan.integrity.ok {
+                        "ok"
+                    } else {
+                        "issues found"
+                    },
+                ),
+                None,
+                json!({ "plan": plan }),
+            ))
+        }
+        CrocMigrateSubcommand::Apply => {
+            let result = apply_migrations(data, MIGRATIONS)?;
+            Ok(CliCommandResult::ok(
+                format!(
+                    "migrated schema {} -> {}; {} migration(s) applied",
+                    result.from_version,
+                    result.to_version,
+                    result.applied.len()
+                ),
+                None,
+                json!({ "result": result }),
             ))
         }
     }

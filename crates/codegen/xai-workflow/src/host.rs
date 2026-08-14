@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 use tokio::sync::oneshot;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -25,6 +26,17 @@ pub struct AgentOpts {
     pub output_schema: Option<serde_json::Value>,
     #[serde(default)]
     pub phase: Option<String>,
+    /// CROC-031: target a registered project. At the spawn boundary the host
+    /// resolves the project through the Croc project registry and runs the
+    /// agent in an isolated worktree of that project. `None` keeps the
+    /// upstream direct mode.
+    #[serde(default)]
+    pub project_id: Option<String>,
+    /// CROC-031: explicit working directory, validated against the project
+    /// registry at the spawn boundary. When targeting is active the agent
+    /// runs at the corresponding location inside the isolated worktree.
+    #[serde(default)]
+    pub cwd: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -124,5 +136,40 @@ impl WorkflowHostRequest {
             Self::ReadScratchFile { .. } => "read_scratch_file",
             Self::GitDiffSince { .. } => "git_diff_since",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn agent_opts_legacy_json_deserializes_with_targeting_defaults_none() {
+        // CROC-031 backward compatibility: JSON produced before the
+        // project_id/cwd fields were added must keep deserializing, with
+        // both targeting fields defaulting to None (direct mode).
+        let legacy: AgentOpts = serde_json::from_str(r#"{"prompt":"work"}"#).unwrap();
+        assert_eq!(legacy.prompt, "work");
+        assert!(legacy.project_id.is_none());
+        assert!(legacy.cwd.is_none());
+        assert_eq!(AgentOpts::default().project_id, None);
+        assert_eq!(AgentOpts::default().cwd, None);
+    }
+
+    #[test]
+    fn agent_opts_targeting_fields_round_trip() {
+        let targeted = AgentOpts {
+            prompt: "work".into(),
+            project_id: Some("api".into()),
+            cwd: Some(PathBuf::from("/repos/api")),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&targeted).unwrap();
+        assert!(json.contains("\"project_id\":\"api\""), "json: {json}");
+        assert!(json.contains("\"cwd\":\"/repos/api\""), "json: {json}");
+        let restored: AgentOpts = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.project_id.as_deref(), Some("api"));
+        assert_eq!(restored.cwd.as_deref(), Some(std::path::Path::new("/repos/api")));
+        assert_eq!(restored.prompt, "work");
     }
 }

@@ -6,7 +6,7 @@
 |---|---|---|
 | [CLI reference](cli-reference.md) | [cli-reference.json](cli-reference.json) | `croc projects` (add/list/show/validate) + `croc job` (start/show/pause/resume/cancel/artifacts/list + steer/approve tools) |
 | [Config reference](config-reference.md) | [config-reference.json](config-reference.json) | Project registry file, fields, repository defaults, `croc.jobs_core` gate |
-| [Events reference](events-reference.md) | [events-reference.json](events-reference.json) | `JobEvent` fields and 8 `JobEventType` variants (JOB_EVENT_SCHEMA_VERSION=1) |
+| [Events reference](events-reference.md) | [events-reference.json](events-reference.json) | `JobEvent` fields and 9 `JobEventType` variants (JOB_EVENT_SCHEMA_VERSION=1) |
 | [States reference](states-reference.md) | [states-reference.json](states-reference.json) | 6 `JobState` variants (JOB_STATE_SCHEMA_VERSION=1) |
 | [Ship report v1](schemas/ship-report-v1.md) | [schemas/ship-report-v1.json](schemas/ship-report-v1.json) | CROC-024 completion report (7 seam fields) |
 | [Work packet v1](schemas/work-packet-v1.md) | [schemas/work-packet-v1.json](schemas/work-packet-v1.json) | CROC-030 handoff record |

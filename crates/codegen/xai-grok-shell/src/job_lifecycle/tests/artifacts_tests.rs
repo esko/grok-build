@@ -4,6 +4,9 @@ use crate::croc::job_lifecycle::artifacts::{
     Approval, ArtifactError, ArtifactKind, ArtifactStore, DiffArtifact, Finding, IntentArtifact,
     SteerRecord, TestEvidence, read_steer_records, steer_log_append,
 };
+use crate::croc::job_lifecycle::findings::{
+    FindingAction, FindingCategory, FindingSeverity, FindingStatus,
+};
 use crate::croc::job_lifecycle::types::now_ms;
 use xai_grok_config::croc_job_store::{Actor, ActorKind};
 
@@ -204,12 +207,19 @@ fn test_evidence_validation_enforces_counts_and_passed_consistency() {
 
 #[test]
 fn finding_and_diff_artifacts_round_trip() {
+    // CROC-034 typed finding: an auto-fix finding with a declared repair
+    // scope round-trips through JSON unchanged.
     let finding = Finding {
         id: "f-1".to_string(),
-        category: "test".to_string(),
-        severity: "medium".to_string(),
+        severity: FindingSeverity::Medium,
+        action: FindingAction::AutoFix,
+        category: FindingCategory::TestCoverage,
         description: "flaky assertion".to_string(),
-        status: "open".to_string(),
+        evidence: "crates/api/tests/unit.rs:12".to_string(),
+        affected_location: Some("crates/api/tests/unit.rs:12".to_string()),
+        violated_criterion: Some("verification passes deterministically".to_string()),
+        permitted_repair_scope: vec!["crates/api/tests/unit.rs".to_string()],
+        status: FindingStatus::Open,
     };
     finding.validate().unwrap();
     let json = serde_json::to_string(&finding).unwrap();

@@ -21,7 +21,7 @@
       "type": "u64"
     },
     {
-      "description": "One of the 8 variants above (snake_case serde)",
+      "description": "One of the 9 variants above (snake_case serde)",
       "name": "event_type",
       "type": "JobEventType"
     },
@@ -59,6 +59,10 @@
     {
       "description": "OwnershipAcquired — fencing epoch bump",
       "name": "ownership_acquired"
+    },
+    {
+      "description": "DeliveryProgress — CROC-060 delivery side-effect boundary (state-neutral)",
+      "name": "delivery_progress"
     },
     {
       "description": "JobStarted — carries name/intent/parameters",

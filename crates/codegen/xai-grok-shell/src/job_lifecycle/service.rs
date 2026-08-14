@@ -14,7 +14,8 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use xai_fast_worktree::remove_worktree;
 use xai_grok_config::croc_job_store::{
-    Actor, AppendOutcome, CrocJobPaths, JobEventType, JobId, JobState, JobStore, MaterializedJob,
+    Actor, AppendOutcome, CrocJobPaths, JobEvent, JobEventType, JobId, JobState, JobStore,
+    MaterializedJob,
 };
 use xai_grok_config::croc_project_registry::{
     CrocPaths, JobsCoreGate, ProjectRegistry, ProjectRisk,
@@ -27,15 +28,26 @@ use super::artifacts::{
     steer_log_append,
 };
 use super::budget::{BudgetEnforcement, BudgetError, BudgetStatus, BudgetTracker};
+use super::capability_profile::CapabilityProfile;
 use super::delivery::{
     DELIVERY_WORKTREE_PREFIX, DELIVERY_WORKTREES_DIR, DeliveryReceipt, DeliveryState,
 };
 use super::delivery_pr::{PrRemoteRunner, ProcessRunner};
+use super::evaluator_calibration::{
+    CalibrationError, CalibrationExpectation, CalibrationRun, EvaluatorCalibration,
+    SelectionProtocol,
+};
 use super::evaluator_registry::{EvaluatorRegistry, EvaluatorSpec};
 use super::events::{self, EventSummary, JobMetadata, Payload};
 use super::executor::{EvaluationRun, ExecutorError, RepairRun};
 use super::findings::{Finding, GateResult, InfrastructureFailure};
+use super::hotspot::{
+    ArchitectureHealth, FileMetrics, HotspotAction, HotspotThresholds, evaluate_hotspots,
+};
 use super::observer::{LifecycleEvent, LifecycleObserver};
+use super::project_policy::{
+    PolicyError, PolicyEvaluation, ProjectPolicy, evaluate_provider_policy,
+};
 use super::ship_report::ShipReport;
 use super::topology::{TopologyPlan, TopologyPlanner};
 use super::types::{JobLifecycleError, JobTransition, now_ms, transition_accepted};
@@ -270,6 +282,13 @@ impl JobLifecycleService {
         &self.data
     }
 
+    /// Read-only event replay for export (CROC-069): same gate-checked
+    /// durable record the CLI and tools read, so export never diverges.
+    pub fn events(&self, job_id: &JobId) -> Result<Vec<JobEvent>, JobLifecycleError> {
+        self.require_gate()?;
+        Ok(self.store.replay(job_id)?.0)
+    }
+
     /// Registers a lifecycle observer (CROC-025). Registration takes `&mut
     /// self` so it happens at construction time, before the service is
     /// shared; the transition methods only ever read the observer list.
@@ -371,6 +390,71 @@ impl JobLifecycleService {
             return Err(JobLifecycleError::Budget(error));
         }
         Ok(())
+    }
+
+    /// The shared fail-closed project-policy gate (CROC-070): filters a
+    /// routing request — the requested provider plus the capability
+    /// profile that would serve it — before dispatch. A non-passing
+    /// evaluation rejects the operation with [`JobLifecycleError::Policy`]
+    /// (`PolicyError::Blocked` carries the typed evaluation), so a denied
+    /// provider can never be selected, including as a fallback capability.
+    ///
+    /// `dry_run: true` explains instead of blocking: the operation returns
+    /// `Ok` with the same evaluation, and `evaluation.dry_run_explanation`
+    /// names the controlling policy and the violations. The explanation
+    /// contains policy names, counts, and violation details only — never
+    /// source content, log content, or secret values — so a dry run can
+    /// explain the controlling policy without sending anything.
+    ///
+    /// Gated on `croc.jobs_core` like every other service operation, so
+    /// the CLI and the coordinator tools share one gate (CROC-022).
+    pub fn enforce_project_policy(
+        &self,
+        policy: &ProjectPolicy,
+        requested_provider: &str,
+        capability: &CapabilityProfile,
+        dry_run: bool,
+    ) -> Result<PolicyEvaluation, JobLifecycleError> {
+        self.require_gate()?;
+        let evaluation = evaluate_provider_policy(policy, requested_provider, capability);
+        if !dry_run && !evaluation.passed {
+            return Err(JobLifecycleError::Policy(PolicyError::Blocked {
+                evaluation,
+            }));
+        }
+        Ok(evaluation)
+    }
+
+    /// The shared architecture-health seam (CROC-045): evaluates the run's
+    /// file-level metrics against the hotspot thresholds and returns the
+    /// health report — every hotspot detected plus the reduced
+    /// [`HotspotAction`] (megafiles pause new writes, high-churn files
+    /// request refactoring, contested files and proliferation warn).
+    ///
+    /// The action is a *report*, never a side effect: like the CROC-070
+    /// `PolicyEvaluation` convention, the caller (coordinator or executor)
+    /// decides how to enforce `PauseNewWrites`/`RequestRefactoring`/`Warn`
+    /// — this seam never silently blocks a write on its own. File metrics
+    /// come from the caller (the write-ledger collector is a later slice),
+    /// exactly like [`Self::assert_within_budget`] takes its tracker.
+    ///
+    /// Gated on `croc.jobs_core` like every other service operation. Pure
+    /// query: no durable state is written.
+    pub fn evaluate_architecture_health(
+        &self,
+        file_metrics: &[FileMetrics],
+        thresholds: &HotspotThresholds,
+    ) -> Result<ArchitectureHealth, JobLifecycleError> {
+        self.require_gate()?;
+        let health = evaluate_hotspots(file_metrics, thresholds);
+        if health.policy_action != HotspotAction::Allow {
+            tracing::debug!(
+                action = ?health.policy_action,
+                hotspots = health.hotspots.len(),
+                "architecture health hotspot detected (CROC-045); caller enforces the policy action"
+            );
+        }
+        Ok(health)
     }
 
     /// Current durable state of a job (the store's materialization, which
@@ -1071,6 +1155,147 @@ impl JobLifecycleService {
     ) -> Result<Vec<&EvaluatorSpec>, JobLifecycleError> {
         self.require_gate()?;
         Ok(self.evaluators.find(gate_name))
+    }
+
+    /// Records one evaluator calibration run (CROC-066) against the job's
+    /// durable `calibration.json` artifact. `evaluator_name` names the
+    /// evaluator (matching its [`EvaluatorSpec::name`]); `expectation`
+    /// declares which baseline the run evaluated — the known-good bucket
+    /// or the known-bad bucket — and `run` carries the observed outcome, so
+    /// a known-good run that failed raises the noise estimate instead of
+    /// being re-bucketed. Re-estimates noise and reliability, persists
+    /// atomically, and returns the updated calibration.
+    ///
+    /// Recording is the repeated measurement the noise model is built on;
+    /// duplicate runs are measurements, not errors (bounded by the
+    /// caller). A job whose fixed selection protocol was already recorded
+    /// stays within that protocol: recording a calibration run never
+    /// changes it.
+    pub fn record_calibration_run(
+        &self,
+        job_id: &JobId,
+        evaluator_name: &str,
+        run: CalibrationRun,
+        expectation: CalibrationExpectation,
+    ) -> Result<EvaluatorCalibration, JobLifecycleError> {
+        self.require_gate()?;
+        self.store.load(job_id)?;
+        if evaluator_name.trim().is_empty() {
+            return Err(CalibrationError::EmptyEvaluatorName.into());
+        }
+        let store = ArtifactStore::new(self.data.job_dir(job_id));
+        let mut calibrations = store
+            .read_json::<Vec<EvaluatorCalibration>>(ArtifactKind::Calibration)?
+            .unwrap_or_default();
+        // The mutable borrow of `calibrations` is scoped to this block so
+        // the atomic persist below can borrow the vector immutably.
+        let calibration = {
+            let mut existing = calibrations
+                .iter_mut()
+                .find(|calibration| calibration.evaluator_name == evaluator_name);
+            if existing.is_none() {
+                calibrations.push(EvaluatorCalibration::new(evaluator_name));
+                existing = calibrations.last_mut();
+            }
+            let calibration = existing.expect("a calibration exists after push");
+            calibration.record_run(run, expectation);
+            calibration.clone()
+        };
+        store.write_json(ArtifactKind::Calibration, &calibrations)?;
+        Ok(calibration)
+    }
+
+    /// The job's durable calibration for one evaluator (CROC-066). An
+    /// evaluator with no recorded runs returns an uncalibrated default
+    /// (unknown noise, not reliable) rather than an error: absence is a
+    /// decision input — widening is refused until calibration proves
+    /// otherwise — not a defect.
+    pub fn calibration(
+        &self,
+        job_id: &JobId,
+        evaluator_name: &str,
+    ) -> Result<EvaluatorCalibration, JobLifecycleError> {
+        self.require_gate()?;
+        self.store.load(job_id)?;
+        let store = ArtifactStore::new(self.data.job_dir(job_id));
+        let calibrations = store
+            .read_json::<Vec<EvaluatorCalibration>>(ArtifactKind::Calibration)?
+            .unwrap_or_default();
+        Ok(calibrations
+            .into_iter()
+            .find(|calibration| calibration.evaluator_name == evaluator_name)
+            .unwrap_or_else(|| EvaluatorCalibration::new(evaluator_name)))
+    }
+
+    /// Whether automatic widening is allowed for `evaluator_name` on this
+    /// job (CROC-066): false when the job's calibration for the evaluator
+    /// is absent, under-sampled, or too noisy. The coordinator must
+    /// consult this before any widening decision — uncalibrated or noisy
+    /// evaluators fail toward human review, never silent widening.
+    pub fn widening_allowed(
+        &self,
+        job_id: &JobId,
+        evaluator_name: &str,
+    ) -> Result<bool, JobLifecycleError> {
+        Ok(!self.calibration(job_id, evaluator_name)?.refuse_automatic_widening())
+    }
+
+    /// Records the job's fixed selection protocol (CROC-066), persisted as
+    /// `selection_protocol.json` *before any evaluation results are
+    /// observed*. Enforcement is durable, not conventional:
+    /// - the protocol validates (non-empty order, unique names,
+    ///   `recorded_at_ms > 0`, held-out evaluators disjoint from the
+    ///   order);
+    /// - a second protocol for the same job is refused
+    ///   ([`CalibrationError::SelectionProtocolAlreadyRecorded`]) — the
+    ///   protocol is fixed, not amendable;
+    /// - a protocol recorded after any calibration run exists is refused
+    ///   ([`CalibrationError::SelectionProtocolAfterResults`]) — the
+    ///   protocol must precede results.
+    pub fn record_selection_protocol(
+        &self,
+        job_id: &JobId,
+        protocol: &SelectionProtocol,
+    ) -> Result<(), JobLifecycleError> {
+        self.require_gate()?;
+        self.store.load(job_id)?;
+        protocol.validate()?;
+        let store = ArtifactStore::new(self.data.job_dir(job_id));
+        if store.read(ArtifactKind::SelectionProtocol)?.is_some() {
+            return Err(CalibrationError::SelectionProtocolAlreadyRecorded {
+                job_id: job_id.to_string(),
+            }
+            .into());
+        }
+        if store
+            .read_json::<Vec<EvaluatorCalibration>>(ArtifactKind::Calibration)?
+            .is_some_and(|calibrations| {
+                calibrations
+                    .iter()
+                    .any(|calibration| !calibration.known_good_results.is_empty() || !calibration.known_bad_results.is_empty())
+            })
+        {
+            return Err(CalibrationError::SelectionProtocolAfterResults {
+                job_id: job_id.to_string(),
+            }
+            .into());
+        }
+        store.write_json(ArtifactKind::SelectionProtocol, protocol)?;
+        Ok(())
+    }
+
+    /// The job's recorded selection protocol, if any (CROC-066). `None`
+    /// means no protocol has been fixed yet — no evaluation results may
+    /// have been recorded for the job either (a protocol must precede
+    /// results).
+    pub fn selection_protocol(
+        &self,
+        job_id: &JobId,
+    ) -> Result<Option<SelectionProtocol>, JobLifecycleError> {
+        self.require_gate()?;
+        self.store.load(job_id)?;
+        Ok(ArtifactStore::new(self.data.job_dir(job_id))
+            .read_json::<SelectionProtocol>(ArtifactKind::SelectionProtocol)?)
     }
 
     /// Plans the execution topology for a job (CROC-032): which evaluators

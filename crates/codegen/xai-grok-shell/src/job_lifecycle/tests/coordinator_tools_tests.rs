@@ -23,12 +23,33 @@ fn job_id_of(response: &Value) -> String {
 fn tool_registry_lists_all_tools_with_required_params() {
     let env = TestEnv::enabled();
     let specs = tools(&env).list_tools();
-    assert_eq!(specs.len(), 9);
+    assert_eq!(specs.len(), 15);
+    let deliver = specs.iter().find(|s| s.name == "job_deliver").unwrap();
+    assert_eq!(
+        deliver.required_params,
+        vec!["job_id".to_string(), "project_id".to_string()]
+    );
     let start = specs.iter().find(|s| s.name == "job_start").unwrap();
     assert_eq!(
         start.required_params,
         vec!["name".to_string(), "intent".to_string()]
     );
+    let complete = specs.iter().find(|s| s.name == "job_complete").unwrap();
+    assert_eq!(
+        complete.required_params,
+        vec![
+            "job_id".to_string(),
+            "outcome".to_string(),
+            "behavior_change".to_string(),
+            "verification".to_string(),
+            "risk".to_string(),
+            "findings".to_string(),
+            "unresolved_items".to_string(),
+            "delivery_pointer".to_string(),
+        ]
+    );
+    let ship_report = specs.iter().find(|s| s.name == "job_ship_report").unwrap();
+    assert_eq!(ship_report.required_params, vec!["job_id".to_string()]);
 }
 
 #[test]

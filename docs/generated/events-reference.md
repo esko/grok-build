@@ -25,6 +25,7 @@ Stored as one JSON object per line in `$XDG_DATA_HOME/croc/jobs/<job-id>/events.
 |---|---|---|
 | `job_created` | JobCreated — initial durable acceptance | {} |
 | `ownership_acquired` | OwnershipAcquired — fencing epoch bump | {} |
+| `delivery_progress` | DeliveryProgress — CROC-060 delivery side-effect boundary (state-neutral) | `stage`, `branch?`, `commit_sha?`, `worktree_path?`, `error?` |
 | `job_started` | JobStarted — carries name/intent/parameters | `name`, `intent`, `parameters` |
 | `job_paused` | JobPaused — reason in payload | `reason` |
 | `job_resumed` | JobResumed — empty payload | {} |

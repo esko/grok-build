@@ -15,6 +15,10 @@ pub const FIELD_REASON: &str = "reason";
 pub const FIELD_RESULT_SUMMARY: &str = "result_summary";
 pub const FIELD_ERROR: &str = "error";
 pub const FIELD_EXIT_CODE: &str = "exit_code";
+pub const FIELD_DELIVERY_STAGE: &str = "stage";
+pub const FIELD_DELIVERY_BRANCH: &str = "branch";
+pub const FIELD_DELIVERY_COMMIT_SHA: &str = "commit_sha";
+pub const FIELD_DELIVERY_WORKTREE_PATH: &str = "worktree_path";
 
 /// Event payload as persisted by the store.
 pub type Payload = serde_json::Map<String, serde_json::Value>;
@@ -82,6 +86,36 @@ pub fn fail_payload(error: &str, exit_code: Option<i32>) -> Payload {
     payload
 }
 
+/// Payload for a `DeliveryProgress` event (CROC-060): which state-machine
+/// boundary was durably observed, plus the delivery facts known at that
+/// boundary. `error` marks the `failed` escape. Field names are stable and
+/// key-scanned by the store's credential-shape rejection like every other
+/// payload.
+pub fn delivery_progress_payload(
+    stage: &str,
+    branch: Option<&str>,
+    commit_sha: Option<&str>,
+    worktree_path: Option<&str>,
+    error: Option<&str>,
+) -> Payload {
+    let mut payload = Payload::new();
+    payload.insert(
+        FIELD_DELIVERY_STAGE.to_string(),
+        serde_json::Value::String(stage.to_string()),
+    );
+    for (field, value) in [
+        (FIELD_DELIVERY_BRANCH, branch),
+        (FIELD_DELIVERY_COMMIT_SHA, commit_sha),
+        (FIELD_DELIVERY_WORKTREE_PATH, worktree_path),
+        (FIELD_ERROR, error),
+    ] {
+        if let Some(value) = value {
+            payload.insert(field.to_string(), serde_json::Value::String(value.to_string()));
+        }
+    }
+    payload
+}
+
 /// Start metadata recorded in the `JobStarted` payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobMetadata {
@@ -119,6 +153,7 @@ pub fn event_type_name(event_type: JobEventType) -> &'static str {
     match event_type {
         JobEventType::JobCreated => "job_created",
         JobEventType::OwnershipAcquired => "ownership_acquired",
+        JobEventType::DeliveryProgress => "delivery_progress",
         JobEventType::JobStarted => "job_started",
         JobEventType::JobPaused => "job_paused",
         JobEventType::JobResumed => "job_resumed",

@@ -273,6 +273,10 @@ pub struct Actor {
 pub enum JobEventType {
     JobCreated,
     OwnershipAcquired,
+    /// CROC-060: a delivery state-machine boundary (worktree created, branch
+    /// created, staged, committed, failed). Valid in any non-terminal state
+    /// and leaves the job state unchanged, mirroring `OwnershipAcquired`.
+    DeliveryProgress,
     JobStarted,
     JobPaused,
     JobResumed,
@@ -622,6 +626,10 @@ fn materialize(job_id: JobId, events: &[JobEvent]) -> Result<MaterializedJob, Jo
             // OwnershipAcquired is valid in any non-terminal state (already
             // excluded above) and leaves the state unchanged.
             (Some(current), JobEventType::OwnershipAcquired) => current,
+            // DeliveryProgress (CROC-060) is valid in any non-terminal state
+            // and leaves the state unchanged: delivery side-effect boundaries
+            // are observable progress, not job-state transitions.
+            (Some(current), JobEventType::DeliveryProgress) => current,
             (Some(JobState::Created), JobEventType::JobStarted) => JobState::Running,
             (Some(JobState::Paused), JobEventType::JobStarted) => JobState::Running,
             (Some(_), JobEventType::JobStarted) => {
