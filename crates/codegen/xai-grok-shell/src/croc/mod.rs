@@ -12,3 +12,4 @@ pub mod project_registry {
 }
 
 pub mod intent;
+pub mod targeting;

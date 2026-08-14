@@ -11,6 +11,8 @@ use xai_grok_tools::implementations::grok_build::task::types::{
     SubagentOwner, SubagentRequest, SubagentRuntimeOverrides,
 };
 use xai_workflow::{AgentOpts, AgentResult, BudgetState, HostError, WorkflowHostRequest};
+use crate::croc::project_registry::{CrocPaths, ProjectRegistry};
+use crate::croc::targeting::{TargetedWorktreeGuard, resolve_agent_target};
 
 use super::notify::WorkflowNotifySender;
 use super::schema_contract::{
@@ -364,6 +366,38 @@ impl HostService {
             );
         }
 
+        // CROC-031: project targeting. When the script targets a registered
+        // project (project_id and/or cwd), resolve it against the project
+        // registry and materialize an isolated worktree; the agent then runs
+        // inside the worktree and never in the user's checkout. Direct mode
+        // (no project_id, no cwd) is unchanged and never touches the
+        // registry. The guard removes the worktree on success, cancellation,
+        // and every early return from this function.
+        let target_cleanup: Option<TargetedWorktreeGuard> =
+            if opts.project_id.is_some() || opts.cwd.is_some() {
+                let registry = ProjectRegistry::new(CrocPaths::from_env().map_err(|error| {
+                    HostError::Failed(format!("croc configuration unavailable: {error}"))
+                })?);
+                let project_id = opts.project_id.clone();
+                let cwd = opts.cwd.clone();
+                let resolved = tokio::task::spawn_blocking(move || {
+                    resolve_agent_target(&registry, project_id.as_deref(), cwd.as_deref())
+                })
+                .await
+                .map_err(|error| {
+                    HostError::Failed(format!("project targeting task failed: {error}"))
+                })?
+                .map_err(|error| HostError::Failed(format!("project targeting failed: {error}")))?;
+                match resolved {
+                    Some(target) => {
+                        opts.cwd = Some(target.agent_cwd().to_path_buf());
+                        Some(TargetedWorktreeGuard::new(target))
+                    }
+                    None => None,
+                }
+            } else {
+                None
+            };
         let explicit_label = opts.label.clone();
         let capability_mode = match opts.capability_mode.as_deref() {
             None => None,
@@ -436,7 +470,7 @@ impl HostService {
                     parent_session_id: self.params.parent_session_id.clone(),
                     parent_prompt_id: None,
                     resume_from,
-                    cwd: None,
+                    cwd: opts.cwd.as_ref().map(|cwd| cwd.to_string_lossy().into_owned()),
                     runtime_overrides: SubagentRuntimeOverrides {
                         model: opts.model.clone(),
                         output_token_budget: None,

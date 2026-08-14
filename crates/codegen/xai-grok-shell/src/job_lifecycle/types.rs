@@ -17,7 +17,9 @@ use super::artifacts::ArtifactError;
 use super::budget::BudgetError;
 use super::delivery::DeliveryError;
 use super::delivery_pr::PrDeliveryError;
+use super::evaluator_calibration::CalibrationError;
 use super::executor::ExecutorError;
+use super::project_policy::PolicyError;
 use super::repair_loop::RepairError;
 use xai_grok_config::croc_project_registry::RegistryError;
 
@@ -181,6 +183,12 @@ pub enum JobLifecycleError {
     #[error(transparent)]
     Budget(#[from] BudgetError),
 
+    /// The project policy (CROC-070) blocked capability routing; the
+    /// operation fails closed instead of proceeding. See [`PolicyError`]
+    /// for the typed variants (blocked evaluation, invalid secret rule).
+    #[error(transparent)]
+    Policy(#[from] PolicyError),
+
     /// PR delivery (CROC-062) failed; see [`PrDeliveryError`] for the typed
     /// variants (remote/gh failures, merge-policy blocks, no force-push).
     /// The error is transparent so tools surface PR failures through the
@@ -194,6 +202,19 @@ pub enum JobLifecycleError {
     /// the same lifecycle error channel.
     #[error(transparent)]
     Executor(#[from] ExecutorError),
+
+    /// Evaluator calibration or selection-protocol enforcement failed
+    /// (CROC-066); see [`CalibrationError`] for the typed variants
+    /// (validation, fixed-protocol, protocol-after-results). The error is
+    /// transparent so tools surface calibration failures through the same
+    /// lifecycle error channel.
+    #[error(transparent)]
+    Calibration(#[from] CalibrationError),
+
+    /// A completed job's ship report is immutable: a `deliver` retried with
+    /// a different report fails closed (CROC-069).
+    #[error("job {job_id} already succeeded with a different ship report")]
+    AlreadySucceededWithDifferentReport { job_id: JobId },
 
     /// A job exists but its history carries no start metadata.
     #[error(

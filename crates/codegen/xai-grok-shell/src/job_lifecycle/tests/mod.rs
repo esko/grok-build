@@ -6,22 +6,46 @@
 
 mod approval_policy_tests;
 mod artifacts_tests;
+mod baseline_tests;
 mod budget_tests;
+mod capability_profile_tests;
 mod cli_commands_tests;
 mod coordinator_tools_tests;
+mod dedup_tests;
 mod delivery_pr_tests;
 mod delivery_tests;
+mod dispatcher_tests;
+mod doc_traceability_tests;
+mod evaluator_calibration_tests;
 mod evaluator_registry_tests;
 mod events_tests;
 mod executor_tests;
+mod extension_surface_tests;
 mod findings_tests;
+mod first_job_fixture_tests;
+mod headless_tests;
+mod hotspot_tests;
+mod integrator_tests;
+mod migration_tests;
 mod observer_tests;
+mod population_policy_tests;
+mod program_queue_tests;
+mod project_policy_tests;
 mod reconciliation_tests;
+mod reduction_tests;
+mod release_verify_tests;
 mod repair_loop_tests;
+mod resource_scheduler_tests;
+mod security_tests;
 mod service_tests;
+mod setup_diagnostics_tests;
 mod ship_report_tests;
+mod status_surface_tests;
+mod storage_lifecycle_tests;
+mod supervisor_tests;
 mod topology_tests;
 mod types_tests;
+mod unit_operations_tests;
 
 use std::path::{Path, PathBuf};
 

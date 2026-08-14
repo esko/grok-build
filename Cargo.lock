@@ -13974,6 +13974,7 @@ dependencies = [
  "bytes",
  "chrono",
  "clap",
+ "clap_complete",
  "criterion",
  "ctor",
  "dashmap",

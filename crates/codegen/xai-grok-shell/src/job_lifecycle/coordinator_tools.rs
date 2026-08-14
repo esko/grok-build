@@ -7,7 +7,9 @@ use serde_json::{Value, json};
 use xai_grok_config::croc_job_store::{Actor, ActorKind, JobId};
 
 use super::artifacts::ArtifactKind;
+use super::delivery_pr::{MergePolicy, PrState};
 use super::service::JobLifecycleService;
+use super::ship_report::{SHIP_REPORT_SCHEMA_VERSION, ShipReport};
 use super::types::JobLifecycleError;
 
 #[derive(Debug, thiserror::Error)]
@@ -102,6 +104,45 @@ impl<'a> CoordinatorTools<'a> {
                 "Record an approval artifact for a job.",
                 &["job_id"],
             ),
+            spec(
+                "job_deliver",
+                "Deliver a running job's work as one git commit in an isolated worktree, transfer the ref to the project under refs/croc/<job-id>/commit, and record a delivery receipt; idempotent reruns return the existing receipt.",
+                &["job_id", "project_id"],
+            ),
+            spec(
+                "job_complete",
+                "Complete a running job with a validated 7-seam ship report; succeed and report are one idempotent step.",
+                &[
+                    "job_id",
+                    "outcome",
+                    "behavior_change",
+                    "verification",
+                    "risk",
+                    "findings",
+                    "unresolved_items",
+                    "delivery_pointer",
+                ],
+            ),
+            spec(
+                "job_ship_report",
+                "Read a job's persisted ship report.",
+                &["job_id"],
+            ),
+            spec(
+                "job_deliver_pr",
+                "Create (or update, on a rerun) the GitHub PR for a delivered job's branch (CROC-062); idempotent reruns return the same PR number.",
+                &["job_id", "project_id"],
+            ),
+            spec(
+                "job_pr_status",
+                "Refresh a job's PR status from GitHub: state, CI classification, and mergeability (CROC-062).",
+                &["job_id", "project_id"],
+            ),
+            spec(
+                "job_merge_pr",
+                "Merge the job's PR when the merge-policy gates pass: CI, Croc approval, reviewers, required checks, findings (CROC-062); a blocked policy fails closed.",
+                &["job_id", "project_id"],
+            ),
             spec("job_list", "List all jobs with current state.", &[]),
         ]
     }
@@ -144,6 +185,7 @@ impl<'a> CoordinatorTools<'a> {
                     "steer_count": view.steer_count,
                     "last_steer": view.last_steer,
                     "ship_report_present": view.ship_report_present,
+                    "ship_report_markdown": view.ship_report_markdown,
                 }))
             }
             "job_pause" => {
@@ -208,6 +250,117 @@ impl<'a> CoordinatorTools<'a> {
                     "job_id": job_id,
                     "approved": true,
                     "decision": approval.decision,
+                }))
+            }
+            "job_deliver" => {
+                let job_id = require_job_id(&params, "job_deliver")?;
+                let project_id = require_str(&params, "job_deliver", "project_id")?;
+                // A stable per-job key keeps retries idempotent across
+                // attempts (progress events dedup); the receipt check is the
+                // final dedup.
+                let key = optional_str(&params, "idempotency_key")
+                    .unwrap_or_else(|| format!("tool:job_deliver:{job_id}"));
+                let epoch = self.service.current(&job_id)?.owner_epoch;
+                let receipt = self
+                    .service
+                    .deliver(&job_id, &coordinator, &key, epoch, &project_id)
+                    .map_err(JobLifecycleError::from)?;
+                Ok(json!({
+                    "job_id": job_id,
+                    "delivered": true,
+                    "receipt": receipt,
+                }))
+            }
+            "job_complete" => {
+                let job_id = require_job_id(&params, "job_complete")?;
+                let report = ShipReport {
+                    schema_version: SHIP_REPORT_SCHEMA_VERSION,
+                    outcome: require_str(&params, "job_complete", "outcome")?,
+                    behavior_change: require_str(&params, "job_complete", "behavior_change")?,
+                    verification: require_str(&params, "job_complete", "verification")?,
+                    risk: require_str(&params, "job_complete", "risk")?,
+                    findings: require_str(&params, "job_complete", "findings")?,
+                    unresolved_items: require_str(&params, "job_complete", "unresolved_items")?,
+                    delivery_pointer: require_str(&params, "job_complete", "delivery_pointer")?,
+                };
+                let outcome = self.service.complete(&job_id, &coordinator, &report)?;
+                Ok(json!({
+                    "job_id": outcome.job_id,
+                    "state": outcome.state,
+                    "ship_report_present": true,
+                    "ship_report_markdown": outcome.ship_report_markdown,
+                }))
+            }
+            "job_ship_report" => {
+                let job_id = require_job_id(&params, "job_ship_report")?;
+                let markdown = self.service.read_ship_report_markdown(&job_id)?;
+                Ok(json!({
+                    "job_id": job_id,
+                    "present": markdown.is_some(),
+                    "ship_report_markdown": markdown,
+                }))
+            }
+            "job_deliver_pr" => {
+                let job_id = require_job_id(&params, "job_deliver_pr")?;
+                let project_id = require_str(&params, "job_deliver_pr", "project_id")?;
+                let title = optional_str(&params, "title")
+                    .unwrap_or_else(|| format!("croc: deliver job {job_id}"));
+                let body = optional_str(&params, "body").unwrap_or_default();
+                // A stable per-job key keeps retries idempotent; the
+                // receipt check is the final dedup (CROC-062 DEC-1).
+                let key = optional_str(&params, "idempotency_key")
+                    .unwrap_or_else(|| format!("tool:job_deliver_pr:{job_id}"));
+                let epoch = self.service.current(&job_id)?.owner_epoch;
+                let receipt = self
+                    .service
+                    .deliver_pr(&job_id, &coordinator, &key, epoch, &project_id, &title, &body)
+                    .map_err(JobLifecycleError::from)?;
+                Ok(json!({
+                    "job_id": job_id,
+                    "pr_number": receipt.pr_number,
+                    "receipt": receipt,
+                }))
+            }
+            "job_pr_status" => {
+                let job_id = require_job_id(&params, "job_pr_status")?;
+                let project_id = require_str(&params, "job_pr_status", "project_id")?;
+                // CI failure detail (logs excerpt) lets a failed check be
+                // classified as infrastructure vs defect; empty means
+                // Unknown (human review).
+                let detail = optional_str(&params, "ci_failure_detail").unwrap_or_default();
+                let key = optional_str(&params, "idempotency_key")
+                    .unwrap_or_else(|| format!("tool:job_pr_status:{job_id}"));
+                let epoch = self.service.current(&job_id)?.owner_epoch;
+                let receipt = self
+                    .service
+                    .refresh_pr(&job_id, &coordinator, &key, epoch, &project_id, &detail)
+                    .map_err(JobLifecycleError::from)?;
+                Ok(json!({
+                    "job_id": job_id,
+                    "receipt": receipt,
+                }))
+            }
+            "job_merge_pr" => {
+                let job_id = require_job_id(&params, "job_merge_pr")?;
+                let project_id = require_str(&params, "job_merge_pr", "project_id")?;
+                let key = optional_str(&params, "idempotency_key")
+                    .unwrap_or_else(|| format!("tool:job_merge_pr:{job_id}"));
+                let epoch = self.service.current(&job_id)?.owner_epoch;
+                let receipt = self
+                    .service
+                    .merge_pr(
+                        &job_id,
+                        &coordinator,
+                        &key,
+                        epoch,
+                        &project_id,
+                        &MergePolicy::default(),
+                    )
+                    .map_err(JobLifecycleError::from)?;
+                Ok(json!({
+                    "job_id": job_id,
+                    "merged": receipt.state == PrState::Merged,
+                    "receipt": receipt,
                 }))
             }
             "job_list" => {

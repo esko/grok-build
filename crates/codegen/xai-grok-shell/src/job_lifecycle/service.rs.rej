@@ -1,0 +1,434 @@
+@@ -8,21 +8,37 @@
+ //! 3. reports success only after the store has made the transition durable
+ //!    (the store fsyncs every event append before returning).
+ 
+-use std::path::PathBuf;
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
+ 
+ use serde::{Deserialize, Serialize};
++use xai_fast_worktree::remove_worktree;
+ use xai_grok_config::croc_job_store::{
+     Actor, AppendOutcome, CrocJobPaths, JobEventType, JobId, JobState, JobStore, MaterializedJob,
+ };
+-use xai_grok_config::croc_project_registry::{CrocPaths, JobsCoreGate};
++use xai_grok_config::croc_project_registry::{
++    CrocPaths, JobsCoreGate, ProjectRegistry, ProjectRisk,
++};
++use xai_grok_config::croc_work_packet::WorkPacket;
+ 
++use super::approval_policy::{ApprovalDecision, ApprovalPolicy, evaluate};
+ use super::artifacts::{
+     Approval, ArtifactKind, ArtifactStore, ArtifactSummary, SteerRecord, read_steer_records,
+     steer_log_append,
+ };
++use super::budget::{BudgetEnforcement, BudgetError, BudgetStatus, BudgetTracker};
++use super::delivery::{
++    DELIVERY_WORKTREE_PREFIX, DELIVERY_WORKTREES_DIR, DeliveryReceipt, DeliveryState,
++};
++use super::delivery_pr::{PrRemoteRunner, ProcessRunner};
++use super::evaluator_registry::{EvaluatorRegistry, EvaluatorSpec};
+ use super::events::{self, EventSummary, JobMetadata, Payload};
++use super::executor::{EvaluationRun, ExecutorError, RepairRun};
++use super::findings::{Finding, GateResult, InfrastructureFailure};
++use super::observer::{LifecycleEvent, LifecycleObserver};
+ use super::ship_report::ShipReport;
+-use super::types::{JobLifecycleError, JobTransition, now_ms};
++use super::topology::{TopologyPlan, TopologyPlanner};
++use super::types::{JobLifecycleError, JobTransition, now_ms, transition_accepted};
+ 
+ /// Shared implementation behind the `croc job ...` CLI stubs and the
+ /// coordinator tools.
+@@ -31,6 +47,23 @@
+     data: CrocJobPaths,
+     cwd: PathBuf,
+     store: JobStore,
++    /// CROC-025: transient lifecycle observers. Absence or failure (even a
++    /// panic) never affects job correctness; see [`Self::notify_observers`].
++    observers: Vec<Arc<dyn LifecycleObserver>>,
++    /// CROC-062: the remote boundary for PR operations (gh/git). Injectable
++    /// so the shell logic is unit-testable without a network; see
++    /// [`super::delivery_pr::PrRemoteRunner`].
++    pr_runner: Box<dyn PrRemoteRunner>,
++    /// CROC-065: the typed evaluator registry the coordinator discovers
++    /// gates and dispatch targets from. Constructed with the built-in
++    /// evaluators; custom registrations are a later step.
++    evaluators: EvaluatorRegistry,
++    /// CROC-032: the topology planner deciding what to run for a job
++    /// (evaluators, fan-out width, partition strategy) from its work
++    /// packet, project risk, and inherited budget. Constructed with the
++    /// fail-safe defaults; embedders can replace it through the
++    /// `with_planner` constructor.
++    planner: TopologyPlanner,
+ }
+ 
+ /// Result of [`JobLifecycleService::start`].
+@@ -94,6 +136,8 @@
+     pub steer_count: usize,
+     pub last_steer: Option<SteerRecord>,
+     pub ship_report_present: bool,
++    /// The rendered ship report markdown (CROC-024), when present.
++    pub ship_report_markdown: Option<String>,
+ }
+ 
+ /// One row of a `list` response.
+@@ -148,20 +250,159 @@
+     /// Deterministic construction for tests and embedders. `config` and
+     /// `data` must be rooted at explicit directories; `cwd` is the
+     /// directory the `croc.jobs_core` gate resolves project config from.
++    ///
++    /// Runs CROC-023 startup reconciliation (see [`Self::reconcile`]) before
++    /// returning, so a crash mid-delivery leaves no abandoned worktrees
++    /// behind on the next start. Reconciliation is strictly best-effort: a
++    /// failure to clean up is logged and never prevents construction.
+     pub fn new(config: CrocPaths, data: CrocJobPaths, cwd: PathBuf) -> Self {
+-        let store = JobStore::new(data.clone());
+-        Self {
++        Self::with_pr_runner(config, data, cwd, Box::new(ProcessRunner))
++    }
++
++    /// Construction with an explicit CROC-062 remote runner (gh/git).
++    /// Tests and embedders inject a scripted [`PrRemoteRunner`] so the PR
++    /// shell logic runs without a network; production uses the real
++    /// [`ProcessRunner`]. Same startup reconciliation as [`Self::new`].
++    pub fn with_pr_runner(
++        config: CrocPaths,
++        data: CrocJobPaths,
++        cwd: PathBuf,
++        pr_runner: Box<dyn PrRemoteRunner>,
++    ) -> Self {
++        Self::with_planner_and_pr_runner(
+             config,
+             data,
+             cwd,
+-            store,
++            TopologyPlanner::default(),
++            pr_runner,
++        )
++    }
++
++    /// Construction with an explicit CROC-032 topology planner and CROC-062
++    /// remote runner. Tests and embedders inject a scripted
++    /// [`PrRemoteRunner`] (PR shell logic without a network) and a
++    /// configured [`TopologyPlanner`] (topology policy without touching the
++    /// service internals); production uses both defaults. Same startup
++    /// reconciliation as [`Self::new`].
++    pub fn with_planner_and_pr_runner(
++        config: CrocPaths,
++        data: CrocJobPaths,
++        cwd: PathBuf,
++        planner: TopologyPlanner,
++        pr_runner: Box<dyn PrRemoteRunner>,
++    ) -> Self {
++        let service = Self {
++            // Evaluated before `data` moves into the struct field.
++            store: JobStore::new(data.clone()),
++            config,
++            data,
++            cwd,
++            observers: Vec::new(),
++            pr_runner,
++            evaluators: EvaluatorRegistry::default_registry(),
++            planner,
++        };
++        match service.reconcile() {
++            Ok(report) => {
++                if !report.is_empty() {
++                    tracing::warn!(
++                        cleaned = report.cleaned_deliveries.len(),
++                        orphans = report.removed_orphans.len(),
++                        removed = report.removed_worktrees.len(),
++                        failures = report.cleanup_failures.len(),
++                        "startup reconciliation (CROC-023) cleaned up abandoned delivery state"
++                    );
++                }
++            }
++            Err(JobLifecycleError::JobsCoreDisabled) => {
++                // A machine without `croc.jobs_core` configured must not
++                // warn on every start; there is nothing to reconcile anyway.
++                tracing::debug!("startup reconciliation skipped: croc.jobs_core is disabled");
++            }
++            Err(error) => {
++                tracing::warn!(%error, "startup reconciliation failed; continuing without cleanup");
++            }
+         }
++        service
+     }
+ 
+     pub fn paths(&self) -> &CrocJobPaths {
+         &self.data
+     }
+ 
++    /// Registers a lifecycle observer (CROC-025). Registration takes `&mut
++    /// self` so it happens at construction time, before the service is
++    /// shared; the transition methods only ever read the observer list.
++    pub fn register_observer(&mut self, observer: Arc<dyn LifecycleObserver>) {
++        self.observers.push(observer);
++    }
++
++    /// Emits one transient lifecycle event to every registered observer
++    /// (CROC-025). Infallible and fire-and-forget:
++    /// - with zero observers the event is never constructed (the `build`
++    ///   closure is not called), so an observerless job has zero allocation
++    ///   and dispatch overhead;
++    /// - each observer runs inside `catch_unwind`; a panicking observer is
++    ///   logged and skipped while the remaining observers and the job
++    ///   transition proceed.
++    ///
++    /// `pub(crate)`: sibling modules (delivery, repair loop) notify through
++    /// the same channel.
++    pub(crate) fn notify_observers(&self, build: impl FnOnce() -> LifecycleEvent) {
++        if self.observers.is_empty() {
++            return;
++        }
++        let event = build();
++        for observer in &self.observers {
++            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++                observer.on_event(&event)
++            }));
++            if let Err(panic) = outcome {
++                let message = panic
++                    .downcast_ref::<&str>()
++                    .copied()
++                    .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
++                    .unwrap_or("(non-string panic payload)");
++                tracing::warn!(
++                    event = ?event,
++                    %message,
++                    "lifecycle observer panicked; skipping it (observer failure never affects job correctness)"
++                );
++            }
++        }
++    }
++
++    /// Delivery (CROC-060) is a sibling module, so the service's private
++    /// fields need explicit accessors instead of module privacy.
++    pub(crate) fn config_paths(&self) -> &CrocPaths {
++        &self.config
++    }
++
++    pub(crate) fn cwd_dir(&self) -> &std::path::Path {
++        &self.cwd
++    }
++
++    pub(crate) fn job_store(&self) -> &JobStore {
++        &self.store
++    }
++
++    /// CROC-062: the PR remote runner (gh/git boundary).
++    pub(crate) fn pr_runner(&self) -> &dyn PrRemoteRunner {
++        &*self.pr_runner
++    }
++
++    /// CROC-036: the registered project's risk level drives the approval
++    /// policy. An unresolvable project (cwd outside a registered
++    /// repository) falls back to the registry default (`Medium`), which
++    /// with the default policy does not by itself require approval;
++    /// findings and gate outcomes still gate.
++    fn resolve_project_risk(&self) -> ProjectRisk {
++        ProjectRegistry::new(self.config_paths().clone())
++            .resolve_registered_cwd(&self.cwd)
++            .map(|resolved| resolved.project.risk)
++            .unwrap_or_default()
++    }
++
+     /// Checks the CROC-020 `croc.jobs_core` gate for the service's cwd.
+     pub fn require_gate(&self) -> Result<(), JobLifecycleError> {
+         let gate = JobsCoreGate::load(&self.config, &self.cwd)?;
+@@ -312,14 +573,22 @@
+             .store
+             .create(actor, &format!("create:{idempotency_key}"))?;
+         let payload = events::start_payload(name, intent, parameters);
+-        let materialized = match self.store.append(
++        let outcome = self.store.append(
+             &job_id,
+             JobEventType::JobStarted,
+             actor,
+             idempotency_key,
+             created.owner_epoch,
+             payload,
+-        )? {
++        )?;
++        if matches!(outcome, AppendOutcome::Appended(_)) {
++            self.notify_observers(|| LifecycleEvent::JobStarted {
++                job_id,
++                name: name.to_string(),
++                intent: intent.to_string(),
++            });
++        }
++        let materialized = match outcome {
+             AppendOutcome::Appended(job) => job,
+             AppendOutcome::AlreadyApplied { job, .. } => job,
+         };
+@@ -341,7 +610,7 @@
+             .into_iter()
+             .collect::<Vec<_>>();
+         let steers = read_steer_records(&self.data.job_dir(job_id))?;
+-        let ship_report_present = artifact_store.read(ArtifactKind::ShipReport)?.is_some();
++        let ship_report = artifact_store.read(ArtifactKind::ShipReport)?;
+         Ok(LifecycleView {
+             job_id: *job_id,
+             state: materialized.state,
+@@ -356,13 +625,16 @@
+             approvals,
+             steer_count: steers.len(),
+             last_steer: steers.last().cloned(),
+-            ship_report_present,
++            ship_report_present: ship_report.is_some(),
++            ship_report_markdown: ship_report,
+         })
+     }
+ 
+     /// Applies one domain transition through the store. The store validates
+     /// the transition, the owner epoch, and the idempotency key, and fsyncs
+-    /// the append before returning.
++    /// the append before returning. Returns the raw [`AppendOutcome`] so
++    /// callers can distinguish an applied transition from an idempotent
++    /// retry (CROC-025: observer events are emitted only when applied).
+     fn transition(
+         &self,
+         job_id: &JobId,
+@@ -371,16 +643,42 @@
+         idempotency_key: &str,
+         expected_owner_epoch: u64,
+         payload: Payload,
+-    ) -> Result<MaterializedJob, JobLifecycleError> {
++    ) -> Result<AppendOutcome, JobLifecycleError> {
+         self.require_gate()?;
+-        let outcome = self.store.append(
++        Ok(self.store.append(
+             job_id,
+             transition.store_event_type(),
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+             payload,
++        )?)
++    }
++
++    /// Applies a transition and emits its observer event exactly when the
++    /// store reports the transition as applied (an idempotent retry —
++    /// `AlreadyApplied` — never re-emits).
++    fn transition_notifying(
++        &self,
++        job_id: &JobId,
++        transition: JobTransition,
++        actor: &Actor,
++        idempotency_key: &str,
++        expected_owner_epoch: u64,
++        payload: Payload,
++        event: impl FnOnce() -> LifecycleEvent,
++    ) -> Result<MaterializedJob, JobLifecycleError> {
++        let outcome = self.transition(
++            job_id,
++            transition,
++            actor,
++            idempotency_key,
++            expected_owner_epoch,
++            payload,
+         )?;
++        if matches!(outcome, AppendOutcome::Appended(_)) {
++            self.notify_observers(event);
++        }
+         Ok(match outcome {
+             AppendOutcome::Appended(job) => job,
+             AppendOutcome::AlreadyApplied { job, .. } => job,
+@@ -395,13 +693,18 @@
+         expected_owner_epoch: u64,
+         reason: &str,
+     ) -> Result<MaterializedJob, JobLifecycleError> {
+-        self.transition(
++        let reason = reason.to_string();
++        self.transition_notifying(
+             job_id,
+             JobTransition::Pause,
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+-            events::pause_payload(reason),
++            events::pause_payload(&reason),
++            || LifecycleEvent::JobPaused {
++                job_id: *job_id,
++                reason: reason.clone(),
++            },
+         )
+     }
+ 
+@@ -412,13 +715,16 @@
+         idempotency_key: &str,
+         expected_owner_epoch: u64,
+     ) -> Result<MaterializedJob, JobLifecycleError> {
+-        self.transition(
++        self.transition_notifying(
+             job_id,
+             JobTransition::Resume,
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+             events::resume_payload(),
++            || LifecycleEvent::JobResumed {
++                job_id: *job_id,
++            },
+         )
+     }
+ 
+@@ -430,13 +736,18 @@
+         expected_owner_epoch: u64,
+         reason: &str,
+     ) -> Result<MaterializedJob, JobLifecycleError> {
+-        self.transition(
++        let reason = reason.to_string();
++        self.transition_notifying(
+             job_id,
+             JobTransition::Cancel,
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+-            events::cancel_payload(reason),
++            events::cancel_payload(&reason),
++            || LifecycleEvent::JobCancelled {
++                job_id: *job_id,
++                reason: reason.clone(),
++            },
+         )
+     }
+ 
+@@ -448,13 +759,16 @@
+         expected_owner_epoch: u64,
+         result_summary: &str,
+     ) -> Result<MaterializedJob, JobLifecycleError> {
+-        self.transition(
++        self.transition_notifying(
+             job_id,
+             JobTransition::Succeed,
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+             events::succeed_payload(result_summary),
++            || LifecycleEvent::JobSucceeded {
++                job_id: *job_id,
++            },
+         )
+     }
+ 
+@@ -467,13 +781,18 @@
+         error: &str,
+         exit_code: Option<i32>,
+     ) -> Result<MaterializedJob, JobLifecycleError> {
+-        self.transition(
++        let error = error.to_string();
++        self.transition_notifying(
+             job_id,
+             JobTransition::Fail,
+             actor,
+             idempotency_key,
+             expected_owner_epoch,
+-            events::fail_payload(error, exit_code),
++            events::fail_payload(&error, exit_code),
++            || LifecycleEvent::JobFailed {
++                job_id: *job_id,
++                error: error.clone(),
++            },
+         )
+     }
+ 

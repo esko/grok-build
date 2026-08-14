@@ -102,6 +102,10 @@ fn event_type_and_actor_kind_names_match_store_serialization() {
         event_type_name(JobEventType::OwnershipAcquired),
         "ownership_acquired"
     );
+    assert_eq!(
+        event_type_name(JobEventType::DeliveryProgress),
+        "delivery_progress"
+    );
     assert_eq!(event_type_name(JobEventType::JobStarted), "job_started");
     assert_eq!(event_type_name(JobEventType::JobPaused), "job_paused");
     assert_eq!(event_type_name(JobEventType::JobResumed), "job_resumed");
